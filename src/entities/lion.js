@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const whiteFur = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.85 });
 const maneMat  = new THREE.MeshStandardMaterial({ color: 0xe8dcc3, roughness: 1 });
-const suitMat  = new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.55 });
+const suitBase = new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.55 });
 const gold     = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 });
 const black    = new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.45 });
 const pink     = new THREE.MeshStandardMaterial({ color: 0xd98a94, roughness: 0.7 });
@@ -37,6 +37,7 @@ function lionHead(scale) {
 
 // Stylized humanoid white lion in a white-and-gold royal suit.
 export function createSheruBhai() {
+  const suitMat = suitBase.clone();
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
 
@@ -90,10 +91,27 @@ export function createSheruBhai() {
     mesh(new THREE.ConeGeometry(0.09, 0.26, 6), gold, Math.cos(a) * 0.30, 0.22, Math.sin(a) * 0.30, crown);
   }
 
+  // Gold sunglasses (toggle) + red cape for armor mode (hidden by default)
+  const shades = new THREE.Group(); shades.position.set(0, 2.65, 0.44); shades.visible = false; body.add(shades);
+  for (const s of [-1, 1]) {
+    const lens = mesh(new THREE.BoxGeometry(0.30, 0.20, 0.06), black, s * 0.19, 0, 0, shades);
+    lens.rotation.y = -s * 0.18;
+  }
+  mesh(new THREE.BoxGeometry(0.72, 0.06, 0.06), gold, 0, 0.10, 0, shades);
+  const cape = mesh(new THREE.PlaneGeometry(1.15, 1.9, 6, 6),
+    new THREE.MeshStandardMaterial({ color: 0xb3122e, roughness: 0.7, side: THREE.DoubleSide }), 0, 1.45, -0.52, body);
+  cape.rotation.x = 0.22; cape.visible = false;
   let walkPhase = 0, punchT = 1;
   return {
     group: g,
     punch() { punchT = 0; },
+    setOutfit(name) {
+      if (name === 'black') { suitMat.color.set(0x1b1c22); cape.visible = false; }
+      else if (name === 'armor') { suitMat.color.set(0xa81226); cape.visible = true; }
+      else { suitMat.color.set(0xfbf7ee); cape.visible = false; }
+    },
+    setCrown(v) { crown.visible = v; },
+    setShades(v) { shades.visible = v; },
     update(dt, speed, t) {
       walkPhase += dt * (2 + speed * 1.55);
       const swing = Math.min(speed / 5, 1) * 0.75;
@@ -106,6 +124,7 @@ export function createSheruBhai() {
       } else armR.rotation.x = Math.sin(walkPhase) * swing * 0.85;
       body.position.y = Math.abs(Math.sin(walkPhase)) * swing * 0.09 + Math.sin(t * 2) * 0.015;
       tail.rotation.y = Math.sin(t * 2.4) * 0.35;
+      if (cape.visible) cape.rotation.x = 0.22 + Math.sin(t * 5) * 0.09 + Math.min(speed, 10) * 0.045;
       head.rotation.y = Math.sin(t * 0.7) * 0.06;
     },
   };
@@ -139,6 +158,45 @@ export function createCub() {
       legs[1].rotation.x = -Math.sin(phase) * s; legs[2].rotation.x = -Math.sin(phase) * s;
       g.position.y = Math.abs(Math.sin(phase)) * s * 0.07;
       head.rotation.z = Math.sin(t * 1.8) * 0.07;
+    },
+  };
+}
+
+
+// Black panther bodyguard: black suit, dark fur, sunglasses.
+export function createBodyguard() {
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: 0x23242c, roughness: 0.9 });
+  const suit = new THREE.MeshStandardMaterial({ color: 0x101116, roughness: 0.6 });
+  function limb(x, y, mat, len) {
+    const hip = new THREE.Group(); hip.position.set(x, y, 0);
+    mesh(new THREE.CylinderGeometry(0.15, 0.12, len, 9), mat, 0, -len / 2, 0, hip);
+    g.add(hip); return hip;
+  }
+  const legL = limb(-0.2, 1.0, suit, 0.95), legR = limb(0.2, 1.0, suit, 0.95);
+  const armL = limb(-0.56, 1.9, suit, 0.85), armR = limb(0.56, 1.9, suit, 0.85);
+  armL.rotation.z = -0.13; armR.rotation.z = 0.13;
+  const torso = mesh(new THREE.CylinderGeometry(0.48, 0.4, 1.05, 14), suit, 0, 1.52, 0, g);
+  torso.scale.z = 0.78;
+  mesh(new THREE.BoxGeometry(0.2, 0.8, 0.06), whiteFur, 0, 1.66, 0.38, g); // shirt
+  mesh(new THREE.BoxGeometry(0.11, 0.62, 0.07), black, 0, 1.6, 0.42, g);   // tie
+  mesh(new THREE.SphereGeometry(0.42, 18, 16), fur, 0, 2.48, 0, g);        // head
+  const muzzle = mesh(new THREE.SphereGeometry(0.24, 12, 10), fur, 0, 2.34, 0.32, g);
+  muzzle.scale.set(1.1, 0.8, 0.9);
+  for (const s of [-1, 1]) {
+    const ear = mesh(new THREE.ConeGeometry(0.13, 0.26, 8), fur, s * 0.28, 2.88, 0, g);
+    ear.rotation.z = -s * 0.2;
+    mesh(new THREE.BoxGeometry(0.28, 0.18, 0.06), black, s * 0.17, 2.58, 0.38, g); // shades
+  }
+  mesh(new THREE.BoxGeometry(0.66, 0.05, 0.05), gold, 0, 2.68, 0.38, g);
+  let phase = 0;
+  return {
+    group: g,
+    update(dt, speed) {
+      phase += dt * (2 + speed * 1.6);
+      const s = Math.min(speed / 5, 1) * 0.7;
+      legL.rotation.x = Math.sin(phase) * s; legR.rotation.x = -Math.sin(phase) * s;
+      armL.rotation.x = -Math.sin(phase) * s * 0.8; armR.rotation.x = Math.sin(phase) * s * 0.8;
     },
   };
 }

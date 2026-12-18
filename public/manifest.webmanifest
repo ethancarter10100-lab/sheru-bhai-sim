@@ -1,0 +1,14 @@
+{
+  "name": "Sheru Bhai — Royal Lion Simulator",
+  "short_name": "Sheru Bhai",
+  "description": "3D open-world luxury royal white lion life simulator",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10131c",
+  "theme_color": "#10131c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

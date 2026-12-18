@@ -23,9 +23,10 @@ npm run dev
 ## Phases
 - [x] Phase 0 — Setup: Vite + Three.js, folders, GitHub Pages auto-deploy, test scene
 - [x] Phase 1 — Coastal island, marble mansion + fountain + auto gate, Sheru Bhai + cub, third-person camera, mobile HUD/minimap/money rain
-- [ ] Phase 2 — Vehicles: supercar + superbike, enter/drive
-- [ ] Phase 3 — Mansion interior, missions, economy
-- [ ] Phase 4 — Polish: audio, day cycle, performance, .glb models
+- [x] Phase 2 — Gold supercar/SUV, silver superbike, enter/exit, driving HUD, camera modes
+- [x] Phase 3 — Royal Phone: vehicle spawn (incl. helicopter), wardrobe/armor flight, bank, weather, localStorage
+- [x] Phase 4 — Showroom + Secret Dam landmarks, coin waterfall, panther bodyguards, procedural audio
+- [x] Phase 5 — PBR stylized meshes, loading screen, mobile optimization, PWA manifest + service worker
 - [ ] Phase 5 — Polish: audio, day cycle, performance
 
 Created by Sumit Gurung.

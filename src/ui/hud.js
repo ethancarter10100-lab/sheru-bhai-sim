@@ -4,7 +4,7 @@ import { toggleMusic } from '../audio/music.js';
 // Clean translucent circular mobile HUD + radar minimap.
 // Returns live input state shared with the game loop.
 export function createHUD(callbacks) {
-  const input = { joyX: 0, joyY: 0, sprint: false };
+  const input = { joyX: 0, joyY: 0, sprint: false, steer: 0, accel: false, brake: false, handbrake: false, wheelie: 0, jumpHeld: false };
   const hud = document.createElement('div');
   hud.id = 'hud';
   hud.innerHTML =
@@ -26,6 +26,34 @@ export function createHUD(callbacks) {
       '<button id="btn-sprint" class="round-btn" aria-label="Sprint">\u26A1</button>' +
       '<button id="btn-jump" class="round-btn big" aria-label="Jump">\u2B06\uFE0F</button>' +
     '</div>' +
+    '<button id="btn-enter" class="round-btn big hidden" aria-label="Enter or exit vehicle">\u{1F697}</button>' +
+    '<button id="btn-phone" class="round-btn" aria-label="Royal Phone">\u{1F4F1}</button>' +
+    '<div id="drive-hud" class="hidden">' +
+      '<div id="drive-left">' +
+        '<div id="speedo"><span id="speed-value">0</span><small>Km/h</small></div>' +
+        '<div class="bar boost"><div id="boost-fill"></div></div>' +
+        '<div id="steer-row"><button id="btn-left" class="round-btn" aria-label="Steer left">\u25C0</button>' +
+        '<button id="btn-right" class="round-btn" aria-label="Steer right">\u25B6</button></div>' +
+      '</div>' +
+      '<div id="drive-right">' +
+        '<button id="btn-camera" class="round-btn small" aria-label="Camera view">\u{1F4F7}</button>' +
+        '<div id="wheelie-row" class="hidden"><button id="btn-wheelie-up" class="round-btn small" aria-label="Wheelie">\u2B06</button>' +
+        '<button id="btn-lean" class="round-btn small" aria-label="Lean forward">\u2B07</button></div>' +
+        '<div id="pedals"><button id="btn-brake" class="pedal brake" aria-label="Brake or reverse">\u{1F6D1}</button>' +
+        '<button id="btn-accel" class="pedal accel" aria-label="Accelerator">\u26A1</button></div>' +
+        '<button id="btn-handbrake" class="round-btn small" aria-label="Handbrake">\u270B</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="phone" class="hidden"><div id="phone-frame">' +
+      '<div id="phone-head"><span>\u{1F451} ROYAL PHONE</span><button id="phone-close">\u2715</button></div>' +
+      '<div id="phone-apps">' +
+        '<button data-app="vehicles">\u{1F697}<span>Vehicles</span></button>' +
+        '<button data-app="wardrobe">\u{1F454}<span>Wardrobe</span></button>' +
+        '<button data-app="bank">\u{1F3E6}<span>Bank</span></button>' +
+        '<button data-app="weather">\u2600\uFE0F<span>Weather</span></button>' +
+      '</div><div id="phone-body"></div>' +
+    '</div></div>' +
+    '<div id="toast" class="hidden"></div>' +
     '<div id="keys-hint">WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 F punch \u00B7 R money rain \u00B7 Drag right side: camera</div>';
   document.body.appendChild(hud);
 
@@ -58,10 +86,32 @@ export function createHUD(callbacks) {
     b.addEventListener('pointercancel', end);
     b.addEventListener('pointerleave', end);
   }
-  bindButton('#btn-jump', () => callbacks.jump());
+  bindButton('#btn-jump', () => { input.jumpHeld = true; callbacks.jump(); }, () => { input.jumpHeld = false; });
   bindButton('#btn-punch', () => callbacks.punch());
   bindButton('#btn-money', () => callbacks.moneyRain());
   bindButton('#btn-sprint', () => { input.sprint = true; }, () => { input.sprint = false; });
+
+  bindButton('#btn-enter', () => callbacks.enterExit());
+  bindButton('#btn-left', () => { input.steer = -1; }, () => { if (input.steer < 0) input.steer = 0; });
+  bindButton('#btn-right', () => { input.steer = 1; }, () => { if (input.steer > 0) input.steer = 0; });
+  bindButton('#btn-accel', () => { input.accel = true; }, () => { input.accel = false; });
+  bindButton('#btn-brake', () => { input.brake = true; }, () => { input.brake = false; });
+  bindButton('#btn-handbrake', () => { input.handbrake = true; }, () => { input.handbrake = false; });
+  bindButton('#btn-wheelie-up', () => { input.wheelie = 1; }, () => { if (input.wheelie > 0) input.wheelie = 0; });
+  bindButton('#btn-lean', () => { input.wheelie = -1; }, () => { if (input.wheelie < 0) input.wheelie = 0; });
+  bindButton('#btn-camera', () => callbacks.camera());
+  const phoneEl = hud.querySelector('#phone');
+  const phoneBody = hud.querySelector('#phone-body');
+  hud.querySelector('#btn-phone').addEventListener('pointerdown', e => {
+    e.preventDefault(); phoneEl.classList.remove('hidden'); callbacks.phoneOpen('vehicles', phoneBody);
+  });
+  hud.querySelector('#phone-close').addEventListener('pointerdown', e => {
+    e.preventDefault(); phoneEl.classList.add('hidden');
+  });
+  hud.querySelectorAll('#phone-apps button').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); callbacks.phoneOpen(b.dataset.app, phoneBody); });
+  });
+  phoneEl.addEventListener('pointerdown', e => { if (e.target === phoneEl) phoneEl.classList.add('hidden'); });
   const musicBtn = hud.querySelector('#music-btn');
   musicBtn.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -72,13 +122,40 @@ export function createHUD(callbacks) {
   const staminaFill = hud.querySelector('#stamina-fill');
   const map = hud.querySelector('#minimap').getContext('2d');
 
+  const enterBtn = hud.querySelector('#btn-enter');
+  const driveHud = hud.querySelector('#drive-hud');
+  const speedValue = hud.querySelector('#speed-value');
+  const boostFill = hud.querySelector('#boost-fill');
+  const wheelieRow = hud.querySelector('#wheelie-row');
+  const toastEl = hud.querySelector('#toast');
+  let toastTimer = null;
   return {
     input,
+    setEnterVisible(v, label) {
+      enterBtn.classList.toggle('hidden', !v);
+      if (label) enterBtn.textContent = label;
+    },
+    setDriving(v, isBike) {
+      driveHud.classList.toggle('hidden', !v);
+      hud.querySelector('#bottom-left').classList.toggle('hidden', v);
+      hud.querySelector('#buttons').classList.toggle('hidden', v);
+      wheelieRow.classList.toggle('hidden', !isBike);
+    },
+    setSpeed(kmh, boost) {
+      speedValue.textContent = Math.round(Math.abs(kmh));
+      boostFill.style.width = Math.max(0, Math.min(100, boost)) + '%';
+    },
+    toast(msg) {
+      toastEl.textContent = msg; toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+    },
+    closePhone() { phoneEl.classList.add('hidden'); },
     setBars(health, stamina) {
       healthFill.style.width = Math.max(0, Math.min(100, health)) + '%';
       staminaFill.style.width = Math.max(0, Math.min(100, stamina)) + '%';
     },
-    drawMinimap(player, heading, cub) {
+    drawMinimap(player, heading, cub, landmarks) {
       const S = 132, C = S / 2, scale = C / 105; // world radius -> radar
       map.clearRect(0, 0, S, S);
       map.save();
@@ -92,6 +169,10 @@ export function createHUD(callbacks) {
       map.fillRect(C - 13, C - 52 * scale, 26, 13);
       map.font = '11px serif'; map.textAlign = 'center';
       map.fillText('\u{1F3F0}', C, C - 52 * scale - 3);
+      if (landmarks) for (const lm of landmarks) {
+        map.font = '12px serif'; map.textAlign = 'center';
+        map.fillText(lm.icon, C + lm.x * scale, C + lm.z * scale + 4);
+      }
       map.fillStyle = '#fff';                                                   // cub dot
       map.beginPath(); map.arc(C + cub.x * scale, C + cub.z * scale, 3, 0, Math.PI * 2); map.fill();
       // Player arrow (north = -z = up)

@@ -53,7 +53,8 @@ export function createEnvironment(scene) {
   sun.position.set(60, 80, 35); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 });
-  scene.add(sun, new THREE.HemisphereLight(0xcfeaff, 0x8a7a5a, 0.95));
+  const hemi = new THREE.HemisphereLight(0xcfeaff, 0x8a7a5a, 0.95);
+  scene.add(sun, hemi);
 
   // Ocean
   const oceanMat = new THREE.MeshStandardMaterial({ color: 0x1493c9, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.94 });
@@ -104,5 +105,5 @@ export function createEnvironment(scene) {
     bulb.position.set(side * 6.2, 4.6, z);
     scene.add(pole, bulb);
   }
-  return { ocean };
+  return { ocean, sun, hemi };
 }
