@@ -140,7 +140,7 @@ html, body {
 }
 #phone-head { display:flex; justify-content:space-between; align-items:center; font-weight:900; letter-spacing:1px; }
 #phone-close { border:none; background:#14151a; color:#ffd75e; width:34px; height:34px; border-radius:50%; font-size:16px; cursor:pointer; }
-#phone-apps { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin:14px 0; }
+#phone-apps { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:14px 0; }
 #phone-apps button {
   border:2px solid rgba(212,175,55,.8); background:rgba(255,255,255,.75); border-radius:18px;
   padding:10px 2px; font-size:24px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px;
@@ -173,3 +173,9 @@ html, body {
   .pedal { width:56px; height:76px; } .pedal.accel { height:92px; }
   #speedo { font-size:23px; }
 }
+
+#btn-shoot {
+  position:absolute; right:max(18px,env(safe-area-inset-right)); bottom:272px;
+  background:rgba(180,30,40,.6); border-color:#ffd75e;
+}
+@media (max-height:480px){ #btn-shoot{ bottom:222px; } }

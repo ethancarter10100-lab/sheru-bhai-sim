@@ -28,6 +28,7 @@ export function createHUD(callbacks) {
     '</div>' +
     '<button id="btn-enter" class="round-btn big hidden" aria-label="Enter or exit vehicle">\u{1F697}</button>' +
     '<button id="btn-phone" class="round-btn" aria-label="Royal Phone">\u{1F4F1}</button>' +
+    '<button id="btn-shoot" class="round-btn big hidden" aria-label="Shoot">\u{1F52B}</button>' +
     '<div id="drive-hud" class="hidden">' +
       '<div id="drive-left">' +
         '<div id="speedo"><span id="speed-value">0</span><small>Km/h</small></div>' +
@@ -49,7 +50,9 @@ export function createHUD(callbacks) {
       '<div id="phone-apps">' +
         '<button data-app="vehicles">\u{1F697}<span>Vehicles</span></button>' +
         '<button data-app="wardrobe">\u{1F454}<span>Wardrobe</span></button>' +
+        '<button data-app="weapon">\u{1F52B}<span>Weapon</span></button>' +
         '<button data-app="bank">\u{1F3E6}<span>Bank</span></button>' +
+        '<button data-app="camera">\u{1F4F8}<span>Camera</span></button>' +
         '<button data-app="weather">\u2600\uFE0F<span>Weather</span></button>' +
       '</div><div id="phone-body"></div>' +
     '</div></div>' +
@@ -92,6 +95,7 @@ export function createHUD(callbacks) {
   bindButton('#btn-sprint', () => { input.sprint = true; }, () => { input.sprint = false; });
 
   bindButton('#btn-enter', () => callbacks.enterExit());
+  bindButton('#btn-shoot', () => callbacks.shoot());
   bindButton('#btn-left', () => { input.steer = -1; }, () => { if (input.steer < 0) input.steer = 0; });
   bindButton('#btn-right', () => { input.steer = 1; }, () => { if (input.steer > 0) input.steer = 0; });
   bindButton('#btn-accel', () => { input.accel = true; }, () => { input.accel = false; });
@@ -151,6 +155,8 @@ export function createHUD(callbacks) {
       toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
     },
     closePhone() { phoneEl.classList.add('hidden'); },
+    openPhone(app) { phoneEl.classList.remove('hidden'); callbacks.phoneOpen(app, phoneBody); },
+    setShootVisible(v) { hud.querySelector('#btn-shoot').classList.toggle('hidden', !v); },
     setBars(health, stamina) {
       healthFill.style.width = Math.max(0, Math.min(100, health)) + '%';
       staminaFill.style.width = Math.max(0, Math.min(100, stamina)) + '%';

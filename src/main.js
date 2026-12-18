@@ -4,7 +4,8 @@ import { createEnvironment, colliders } from './world/environment.js';
 import { createMansion } from './world/mansion.js';
 import { createLandmarks } from './world/landmarks.js';
 import { createSheruBhai, createCub, createBodyguard } from './entities/lion.js';
-import { createVehicle } from './vehicles/vehicles.js';
+import { createVehicle, paintVehicle } from './vehicles/vehicles.js';
+import { createCity } from './world/city.js';
 import { createHUD } from './ui/hud.js';
 import { sfxCash, sfxCoin, sfxGate, setEngine, startAmbience } from './audio/sfx.js';
 
@@ -23,6 +24,7 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
 const { ocean, sun, hemi } = createEnvironment(scene);
 const mansion = createMansion(scene);
 const landmarks = createLandmarks(scene);
+const city = createCity(scene);
 setLoad(55);
 
 const player = createSheruBhai();
@@ -38,7 +40,7 @@ guards[1].group.position.set(3.4, 0, 24.5);
 guards.forEach(g => { g.group.rotation.y = 0; scene.add(g.group); });
 
 // Save state
-let save = { fortune: 10000000, outfit: 'white', crown: true, shades: false };
+let save = { fortune: 10000000, outfit: 'white', crown: true, shades: false, fame: 0, weapon: null, weaponColor: 0xd4af37 };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem('sheru-bhai-save') || '{}')); } catch (e) {}
 function persist() { try { localStorage.setItem('sheru-bhai-save', JSON.stringify(save)); } catch (e) {} }
 player.setOutfit(save.outfit); player.setCrown(save.crown); player.setShades(save.shades);
@@ -56,6 +58,11 @@ function addVehicle(type, x, z, heading) {
 addVehicle('supercar', -9, 13, 0);
 addVehicle('suv', 9, 13, 0);
 addVehicle('bike', 4.6, 19.5, 0.35);
+addVehicle('hypercar', -27, 18, 0);            // in Royal Garage
+const jetParked = addVehicle('jet', 66, 24, 0); // on runway
+addVehicle('plane', 52, 44, 1.57);
+const policeCars = [addVehicle('police', 28, 54, 3.14), addVehicle('police', 40, 54, 3.14)];
+policeCars.forEach(c => { c.isPolice = true; });
 
 // Gold coins to collect
 const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.1, 18);
@@ -95,6 +102,7 @@ const state = {
   velY: 0, grounded: true, heading: Math.PI, health: 100, stamina: 100, speed: 0,
   camYaw: 0, camPitch: 0.34, camDist: 10.5, camMode: 0,
   driving: null, guardsFollow: false, weather: 'day', leverCooldown: 0, gateWasOpen: false,
+  wanted: 0, autoWeather: false, weatherTimer: 40, race: null, ballVel: new THREE.Vector3(),
 };
 function activePos() { return state.driving ? state.driving.group.position : player.group.position; }
 function moneyRain() {
@@ -109,6 +117,86 @@ function moneyRain() {
     if (++spawned >= 70) break;
   }
   save.fortune += 5000; persist(); sfxCash();
+}
+
+// Royal blaster (weapon app) + projectiles + explosion bursts
+const blaster = new THREE.Group();
+{
+  const bmat = new THREE.MeshStandardMaterial({ color: save.weaponColor, metalness: 0.85, roughness: 0.25 });
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.85, 10), bmat);
+  barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.35; blaster.add(barrel);
+  const bodyB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.55), bmat); blaster.add(bodyB);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.6 }));
+  grip.position.set(0, -0.3, -0.12); grip.rotation.x = 0.35; blaster.add(grip);
+  blaster.userData.mat = bmat;
+}
+blaster.position.set(0.72, 1.55, 0.35);
+blaster.visible = !!save.weapon;
+player.group.add(blaster);
+const shots = [];
+for (let i = 0; i < 24; i++) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+  m.visible = false; scene.add(m);
+  shots.push({ m, vel: new THREE.Vector3(), life: 0 });
+}
+function shoot() {
+  if (!save.weapon || state.driving) return;
+  const s = shots.find(x => x.life <= 0); if (!s) return;
+  const p = player.group.position;
+  s.m.position.set(p.x + Math.sin(state.heading) * 0.9, p.y + 1.62, p.z + Math.cos(state.heading) * 0.9);
+  s.vel.set(Math.sin(state.heading) * 46, 1.2, Math.cos(state.heading) * 46);
+  s.m.material.color.set(save.weaponColor);
+  s.life = 1.6; s.m.visible = true;
+  sfxCoin();
+}
+const bursts = [];
+for (let i = 0; i < 160; i++) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff8c42 }));
+  m.visible = false; scene.add(m);
+  bursts.push({ m, vel: new THREE.Vector3(), life: 0 });
+}
+function explode(pos, color) {
+  let n = 0;
+  for (const b of bursts) {
+    if (b.life > 0) continue;
+    b.m.position.copy(pos); b.m.position.y += 0.8;
+    b.vel.set((Math.random() - 0.5) * 13, Math.random() * 9 + 2, (Math.random() - 0.5) * 13);
+    b.m.material.color.set(color || (Math.random() > 0.5 ? 0xff8c42 : 0xffd23f));
+    b.life = 0.9 + Math.random() * 0.5; b.m.visible = true;
+    if (++n >= 42) break;
+  }
+  sfxCash();
+}
+// Race checkpoints
+const raceRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.32, 10, 30),
+  new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+raceRing.visible = false; scene.add(raceRing);
+const racePoints = [[0, 44], [54, 6], [66, 44], [34, 58], [-44, 54], [-62, 20], [0, 30]];
+function startRace() {
+  state.race = { idx: 0, start: clock.elapsedTime };
+  raceRing.visible = true;
+  raceRing.position.set(racePoints[0][0], 3.2, racePoints[0][1]);
+  hud.closePhone();
+  hud.toast('🏁 Race started! Drive through the gold rings!');
+}
+// Camera app capture
+function capturePhoto(selfie) {
+  if (selfie) {
+    const p = player.group.position;
+    camera.position.set(p.x + Math.sin(state.heading) * 4.6, p.y + 2.5, p.z + Math.cos(state.heading) * 4.6);
+    camera.lookAt(p.x, p.y + 1.8, p.z);
+  }
+  renderer.render(scene, camera);
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url; a.download = 'sheru-bhai-' + (selfie ? 'selfie' : 'photo') + '.png';
+  a.click();
+  save.fame += 1; persist();
+  hud.toast('📸 Photo saved! Fame ⭐ ' + save.fame);
+  sfxCoin();
 }
 
 // Rain
@@ -159,6 +247,44 @@ function spawnVehicle(type) {
 }
 
 function fmtMoney(n) { return '$' + n.toLocaleString('en-US'); }
+function equipWeapon(name) {
+  save.weapon = name; persist();
+  blaster.visible = !!name;
+  blaster.scale.setScalar(name === 'cannon' ? 1.7 : 1);
+  hud.setShootVisible(!!name && !state.driving);
+  hud.toast(name ? '🔫 ' + (name === 'cannon' ? 'Royal Cannon' : 'Gold Blaster') + ' equipped!' : '🚫 Weapon removed');
+}
+let auctionBid = 0;
+function runAuction(body) {
+  body.innerHTML = '';
+  auctionBid = 200000 + Math.floor(Math.random() * 150000);
+  const title = document.createElement('div');
+  title.className = 'bank-balance'; title.style.fontSize = '22px';
+  title.textContent = '💎 Diamond Supercar Auction';
+  const status = document.createElement('div');
+  status.className = 'bank-note';
+  status.textContent = 'Rival bid: ' + fmtMoney(auctionBid) + ' — bid higher to win!';
+  body.append(title, status);
+  const b = document.createElement('button');
+  b.className = 'app-btn'; b.textContent = '🔨 Bid +$50,000';
+  let rounds = 0;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const myBid = auctionBid + 50000;
+    if (save.fortune < myBid) { status.textContent = '💸 Not enough fortune for ' + fmtMoney(myBid); return; }
+    rounds++;
+    if (rounds >= 3 || Math.random() > 0.55) {
+      save.fortune -= myBid; persist();
+      status.textContent = '🎉 SOLD to Sheru Bhai for ' + fmtMoney(myBid) + '!';
+      b.remove();
+      setTimeout(() => spawnVehicle('diamond'), 700);
+    } else {
+      auctionBid = myBid + 50000 + Math.floor(Math.random() * 80000);
+      status.textContent = '😤 Rival outbid you! New bid: ' + fmtMoney(auctionBid);
+    }
+  });
+  body.appendChild(b);
+}
 function phoneOpen(app, body) {
   const btn = (label, fn) => {
     const b = document.createElement('button');
@@ -169,9 +295,52 @@ function phoneOpen(app, body) {
   body.innerHTML = '';
   if (app === 'vehicles') {
     btn('🏎️ Gold Supercar', () => spawnVehicle('supercar'));
+    btn('👑 Lion Hypercar', () => spawnVehicle('hypercar'));
+    btn('💎 Diamond Supercar', () => spawnVehicle('diamond'));
+    btn('🏁 Formula Racer', () => spawnVehicle('formula'));
     btn('🚙 Gold SUV', () => spawnVehicle('suv'));
     btn('🏍️ Silver Superbike', () => spawnVehicle('bike'));
     btn('🚁 Gold Helicopter', () => spawnVehicle('heli'));
+    btn('✈️ Fighter Jet', () => spawnVehicle('jet'));
+    btn('🛩️ Propeller Plane', () => spawnVehicle('plane'));
+    btn('🏁 Start Island Race', () => startRace());
+    const paintLabel = document.createElement('div');
+    paintLabel.className = 'bank-note';
+    paintLabel.textContent = '🎨 Repaint nearest vehicle:';
+    body.appendChild(paintLabel);
+    [['🟡 Gold', 0xd9a921], ['🔴 Royal Red', 0xc8102e], ['🔵 Royal Blue', 0x2450c8],
+     ['🟣 Purple', 0x7a3a9c], ['⚪ White', 0xf7f7f5], ['⚫ Black', 0x1b1c22]].forEach(([label, hex]) => {
+      btn(label, () => {
+        const v = state.driving || nearestVehicle();
+        if (!v) { hud.toast('🚗 Stand near a vehicle first'); return; }
+        paintVehicle(v, hex); hud.toast('🎨 ' + v.name + ' repainted!');
+      });
+    });
+  } else if (app === 'weapon') {
+    btn('🔫 Gold Blaster', () => equipWeapon('blaster'));
+    btn('💥 Royal Cannon', () => equipWeapon('cannon'));
+    btn('🚫 No Weapon', () => equipWeapon(null));
+    const wl = document.createElement('div');
+    wl.className = 'bank-note'; wl.textContent = '🎨 Weapon colour:';
+    body.appendChild(wl);
+    [['🟡 Gold', 0xd4af37], ['🔴 Red', 0xc8102e], ['🔵 Blue', 0x2450c8], ['⚫ Black', 0x1b1c22]].forEach(([label, hex]) => {
+      btn(label, () => {
+        save.weaponColor = hex; persist();
+        blaster.userData.mat.color.set(hex);
+        hud.toast('🎨 Weapon colour changed');
+      });
+    });
+    const note = document.createElement('div');
+    note.className = 'bank-note';
+    note.textContent = 'Shoot a car = trouble… police will chase! 🚔';
+    body.appendChild(note);
+  } else if (app === 'camera') {
+    btn('📸 Take Photo', () => { hud.closePhone(); setTimeout(() => capturePhoto(false), 60); });
+    btn('🤳 Selfie with Sheru Bhai', () => { hud.closePhone(); setTimeout(() => capturePhoto(true), 60); });
+    const fl = document.createElement('div');
+    fl.className = 'bank-note';
+    fl.textContent = '⭐ Fame: ' + save.fame + ' photos — every photo grows your fame!';
+    body.appendChild(fl);
   } else if (app === 'wardrobe') {
     btn('🤍 White Gold Suit', () => { save.outfit = 'white'; player.setOutfit('white'); persist(); hud.toast('🤍 White Gold Suit'); });
     btn('🖤 Black Suit', () => { save.outfit = 'black'; player.setOutfit('black'); persist(); hud.toast('🖤 Black Suit'); });
@@ -191,11 +360,27 @@ function phoneOpen(app, body) {
     note.textContent = 'Royal Fortune — Money Rain +$5,000 · Gold coin +$1,000 · Secret Dam +$25,000';
     body.append(bal, note);
     btn('💸 Money Rain (+$5,000)', () => { moneyRain(); phoneOpen('bank', body); });
+    const fl2 = document.createElement('div');
+    fl2.className = 'bank-note';
+    fl2.textContent = '⭐ Fame: ' + save.fame + (state.wanted ? ' · 🚔 Wanted x' + state.wanted : '');
+    body.appendChild(fl2);
+    if (state.wanted > 0) btn('🚔 Pay Police Fine ($50,000)', () => {
+      if (save.fortune < 50000) { hud.toast('💸 Not enough money!'); return; }
+      save.fortune -= 50000; state.wanted = 0; persist();
+      hud.toast('✅ Fine paid — police called off');
+      phoneOpen('bank', body);
+    });
+    btn('🔨 Auction: Diamond Supercar', () => runAuction(body));
   } else if (app === 'weather') {
     btn('☀️ Day', () => setWeather('day'));
     btn('🌇 Sunset', () => setWeather('sunset'));
     btn('🌙 Night', () => setWeather('night'));
     btn('🌧️ Rain', () => setWeather('rain'));
+    btn('🔄 Auto Weather: ' + (state.autoWeather ? 'ON' : 'OFF'), () => {
+      state.autoWeather = !state.autoWeather; state.weatherTimer = 35;
+      hud.toast(state.autoWeather ? '🔄 Weather changes by itself' : '🔄 Auto weather off');
+      phoneOpen('weather', body);
+    });
   }
 }
 
@@ -220,14 +405,23 @@ function enterExit() {
       v.group.position.z - Math.sin(v.heading) * side);
     state.heading = v.heading;
     hud.setDriving(false, false);
+    hud.setShootVisible(!!save.weapon);
     setEngine(false, 0);
     hud.toast('🚶 On foot');
     return;
+  }
+  const pp = player.group.position;
+  if (Math.hypot(mansion.wardrobePos.x - pp.x, mansion.wardrobePos.z - pp.z) < 3.4) {
+    hud.openPhone('wardrobe'); return;
+  }
+  if (Math.hypot(mansion.goldRoomPos.x - pp.x, mansion.goldRoomPos.z - pp.z) < 3.6) {
+    moneyRain(); hud.toast('🪙 Gold Room! Money rain +$5,000'); return;
   }
   const v = nearestVehicle();
   if (v) {
     state.driving = v;
     hud.setDriving(true, v.type === 'bike');
+    hud.setShootVisible(false);
     hud.toast('🚗 ' + v.name + ' — drive!');
     startAmbience();
     return;
@@ -255,7 +449,9 @@ const hud = createHUD({
   enterExit,
   camera: cycleCamera,
   phoneOpen,
+  shoot,
 });
+hud.setShootVisible(!!save.weapon);
 function enterExitLeverOnly() {
   if (state.driving || nearestVehicle()) return;
   const p = player.group.position;
@@ -270,6 +466,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyR') moneyRain();
   if (e.code === 'KeyE') enterExit();
   if (e.code === 'KeyC') cycleCamera();
+  if (e.code === 'KeyG') shoot();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -353,7 +550,22 @@ renderer.setAnimationLoop(() => {
     if (boost) state.stamina = Math.max(0, state.stamina - dt * 30);
     else state.stamina = Math.min(100, state.stamina + dt * 14);
 
-    if (v.type === 'heli') {
+    if (v.type === 'jet' || v.type === 'plane') {
+      if (accelIn) v.speed += v.accel * dt;
+      else if (brakeIn) v.speed -= 16 * dt;
+      else v.speed *= (1 - dt * 0.25);
+      v.speed = THREE.MathUtils.clamp(v.speed, 0, v.maxSpeed);
+      const lift = THREE.MathUtils.clamp((v.speed - 17) / 16, 0, 1);
+      const targetVy = accelIn ? lift * 11 : brakeIn ? -7 : lift * 2 - (v.speed < 15 ? 5 : 0);
+      v.vy += (targetVy - v.vy) * dt * 1.6;
+      vp.y = Math.max(0, Math.min(64, vp.y + v.vy * dt));
+      if (vp.y === 0 && v.vy < 0) v.vy = 0;
+      v.heading -= steerIn * dt * (vp.y > 1 ? 0.85 : 0.7);
+      v.group.rotation.z = THREE.MathUtils.lerp(v.group.rotation.z, steerIn * 0.55, dt * 3);
+      v.group.rotation.x = THREE.MathUtils.lerp(v.group.rotation.x, THREE.MathUtils.clamp(-v.vy * 0.022, -0.3, 0.25), dt * 3);
+      if (v.prop) v.prop.rotation.z += dt * (6 + v.speed * 1.4);
+      if (v.flame) v.flame.scale.set(1, 0.5 + v.speed / v.maxSpeed * 1.3, 1);
+    } else if (v.type === 'heli') {
       if (accelIn) { v.vy += dt * 9; v.speed += v.accel * dt; }
       else if (brakeIn) { v.vy -= dt * 9; v.speed -= v.accel * 0.7 * dt; }
       else { v.vy *= (1 - dt * 2.2); v.speed *= (1 - dt * 0.7); }
@@ -380,12 +592,28 @@ renderer.setAnimationLoop(() => {
     }
     vp.x += Math.sin(v.heading) * v.speed * dt;
     vp.z += Math.cos(v.heading) * v.speed * dt;
-    if (v.type !== 'heli' || vp.y < 3.2) collide(vp, v.radius * 0.72);
+    if (v.type !== 'heli' && v.type !== 'jet' && v.type !== 'plane') {
+      const rz = city.rampZone;
+      const groundY = (vp.x > rz.minX && vp.x < rz.maxX && vp.z > rz.minZ && vp.z < rz.maxZ)
+        ? rz.height(vp.x) : 0;
+      if (vp.y > groundY + 0.05) {           // airborne (mega ramp launch!)
+        v.vy -= 21 * dt;
+        vp.y += v.vy * dt;
+        v.group.rotation.x = THREE.MathUtils.lerp(v.group.rotation.x, -0.18, dt * 2);
+        if (vp.y <= groundY) { vp.y = groundY; v.vy = 0; v.group.rotation.x = 0; }
+      } else if (groundY > vp.y) {
+        if (groundY - vp.y > 1.6 && v.speed < 4) { vp.x -= Math.sin(v.heading) * v.speed * dt; }
+        vp.y = groundY;
+        v.vy = Math.max(0, v.speed) * 0.44;  // launch velocity at ramp lip
+        v.group.rotation.x = -Math.atan2(7.5, 17);
+      } else { vp.y = groundY; if (groundY === 0) v.group.rotation.x *= 0.8; }
+    }
+    if (vp.y < 3.2) collide(vp, v.radius * 0.72);
     else { const d = Math.hypot(vp.x, vp.z); if (d > 96) { vp.x *= 96 / d; vp.z *= 96 / d; } }
     v.group.rotation.y = v.heading;
     for (const wh of v.wheels) wh.rotation.x += v.speed * dt / 0.45;
     // Player seated (visible on bike/heli, hidden in cars)
-    player.group.visible = v.type === 'bike' || v.type === 'heli';
+    player.group.visible = ['bike','heli','jet','plane'].includes(v.type);
     pos.set(vp.x, vp.y + (v.type === 'bike' ? 0.5 : 0.25), vp.z);
     state.heading = v.heading;
     player.group.rotation.y = v.heading;
@@ -436,7 +664,10 @@ renderer.setAnimationLoop(() => {
     player.update(dt, state.grounded ? state.speed : state.speed * 0.4, t);
     const near = nearestVehicle();
     const nearLever = Math.hypot(landmarks.leverPos.x - pos.x, landmarks.leverPos.z - pos.z) < 4;
-    hud.setEnterVisible(!!near || nearLever, near ? '🚪' : '🎰');
+    const nearWardrobe = Math.hypot(mansion.wardrobePos.x - pos.x, mansion.wardrobePos.z - pos.z) < 3.4;
+    const nearGold = Math.hypot(mansion.goldRoomPos.x - pos.x, mansion.goldRoomPos.z - pos.z) < 3.6;
+    hud.setEnterVisible(!!near || nearLever || nearWardrobe || nearGold,
+      near ? '🚪' : nearWardrobe ? '👔' : nearGold ? '🪙' : '🎰');
   }
 
   // Cub follows the active position
@@ -484,6 +715,108 @@ renderer.setAnimationLoop(() => {
     }
   }
 
+  // Projectiles
+  for (const s of shots) {
+    if (s.life <= 0) continue;
+    s.life -= dt;
+    s.vel.y -= 3.5 * dt;
+    s.m.position.addScaledVector(s.vel, dt);
+    if (s.m.position.y < 0.1 || s.life <= 0) { s.life = 0; s.m.visible = false; continue; }
+    for (const v of vehicles) {
+      const vp2 = v.group.position;
+      if (Math.hypot(vp2.x - s.m.position.x, vp2.z - s.m.position.z) < v.radius &&
+          Math.abs(vp2.y + 0.8 - s.m.position.y) < 2.2) {
+        explode(s.m.position);
+        s.life = 0; s.m.visible = false;
+        if (!v.isPolice) {
+          state.wanted = Math.min(3, state.wanted + 1);
+          hud.toast('🚔 Police alerted! Wanted ' + '⭐'.repeat(state.wanted) + ' — pay fine in Bank');
+        }
+        break;
+      }
+    }
+  }
+  for (const b of bursts) {
+    if (b.life <= 0) continue;
+    b.life -= dt;
+    b.vel.y -= 13 * dt;
+    b.m.position.addScaledVector(b.vel, dt);
+    if (b.m.position.y < 0.1) { b.m.position.y = 0.1; b.vel.y *= -0.4; }
+    if (b.life <= 0) b.m.visible = false;
+  }
+  // Police chase
+  policeCars.forEach((pc, i) => {
+    const pp2 = pc.group.position;
+    const flashing = Math.sin(t * 9 + i * 2) > 0;
+    if (pc.barR) pc.barR.material.emissiveIntensity = state.wanted ? (flashing ? 3.2 : 0.3) : 0.7;
+    if (pc.barB) pc.barB.material.emissiveIntensity = state.wanted ? (flashing ? 0.3 : 3.2) : 0.7;
+    if (state.driving === pc) return;
+    if (state.wanted > 0) {
+      const tx = ap.x + (i === 0 ? -3 : 3), tz = ap.z + (i === 0 ? 3 : -3);
+      const dxp = tx - pp2.x, dzp = tz - pp2.z, dp = Math.hypot(dxp, dzp);
+      const targetHeading = Math.atan2(dxp, dzp);
+      pc.heading = angleLerp(pc.heading, targetHeading, dt * 2.2);
+      pc.speed = Math.min(pc.maxSpeed, pc.speed + pc.accel * dt);
+      if (dp < 5) pc.speed = Math.min(pc.speed, 7);
+      pp2.x += Math.sin(pc.heading) * pc.speed * dt;
+      pp2.z += Math.cos(pc.heading) * pc.speed * dt;
+      collide(pp2, pc.radius * 0.72);
+      pc.group.rotation.y = pc.heading;
+      for (const wh of pc.wheels) wh.rotation.x += pc.speed * dt / 0.45;
+      if (dp < 3.4 && Math.abs(state.driving ? state.driving.speed : state.speed) < 3) {
+        const fine = Math.min(save.fortune, 50000);
+        save.fortune -= fine; state.wanted = 0; persist();
+        hud.toast('🚔 Caught! Fine paid ' + fmtMoney(fine));
+      }
+    } else {
+      pc.speed *= (1 - dt * 2);
+    }
+  });
+  // Race checkpoints
+  if (state.race) {
+    raceRing.rotation.y += dt * 1.6;
+    const [rx, rz2] = racePoints[state.race.idx];
+    if (Math.hypot(ap.x - rx, ap.z - rz2) < 5.2) {
+      state.race.idx++;
+      sfxCoin();
+      if (state.race.idx >= racePoints.length) {
+        const secs = Math.round(clock.elapsedTime - state.race.start);
+        state.race = null; raceRing.visible = false;
+        save.fortune += 100000; persist();
+        hud.toast('🏆 Race finished in ' + secs + 's! +$100,000');
+        explode(ap, 0xffd23f);
+      } else {
+        raceRing.position.set(racePoints[state.race.idx][0], 3.2, racePoints[state.race.idx][1]);
+        hud.toast('🏁 Checkpoint ' + state.race.idx + '/' + racePoints.length);
+      }
+    }
+  }
+  // Football kick
+  {
+    const ball = city.football, bp = ball.position;
+    if (!state.driving && Math.hypot(bp.x - pos.x, bp.z - pos.z) < 1.5 && pos.y < 1.5) {
+      state.ballVel.set(Math.sin(state.heading) * 13, 6.5, Math.cos(state.heading) * 13);
+      sfxCoin();
+    }
+    if (state.ballVel.lengthSq() > 0.01 || bp.y > 0.56) {
+      state.ballVel.y -= 19 * dt;
+      bp.addScaledVector(state.ballVel, dt);
+      if (bp.y < 0.55) { bp.y = 0.55; state.ballVel.y *= -0.55; state.ballVel.x *= 0.82; state.ballVel.z *= 0.82; }
+      ball.rotation.x += state.ballVel.z * dt * 1.6;
+      ball.rotation.z -= state.ballVel.x * dt * 1.6;
+      const bd = Math.hypot(bp.x, bp.z);
+      if (bd > 92) { bp.x *= 92 / bd; bp.z *= 92 / bd; state.ballVel.multiplyScalar(-0.5); }
+    }
+  }
+  // Auto weather
+  if (state.autoWeather) {
+    state.weatherTimer -= dt;
+    if (state.weatherTimer <= 0) {
+      state.weatherTimer = 40;
+      const order = ['day', 'sunset', 'night', 'rain'];
+      setWeather(order[(order.indexOf(state.weather) + 1) % 4]);
+    }
+  }
   // World life
   const gateOpenNow = mansion.update(t, ap) > 0.12;
   if (gateOpenNow && !state.gateWasOpen) sfxGate();
@@ -533,7 +866,9 @@ renderer.setAnimationLoop(() => {
   if (mapTimer <= 0) {
     mapTimer = 0.08;
     hud.drawMinimap(ap, state.driving ? state.driving.heading : state.heading, cp,
-      [{ x: 54, z: 6, icon: '🏎️' }, { x: -56, z: -40, icon: '🏔️' }]);
+      [{ x: 54, z: 6, icon: '🏎️' }, { x: -56, z: -40, icon: '🏔️' }, { x: 66, z: 38, icon: '✈️' },
+       { x: -62, z: 20, icon: '🏟️' }, { x: -44, z: 58, icon: '🏠' }, { x: 34, z: 62, icon: '🚔' },
+       { x: 58, z: -34, icon: '🚀' }]);
   }
   renderer.render(scene, camera);
   if (firstFrame) {

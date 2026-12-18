@@ -87,8 +87,118 @@ export function createHelicopter(){
   return {group:g,wheels,type:'heli',name:'Gold Helicopter',radius:2.6,maxSpeed:30,accel:15,seatY:1.3,rotor,tailRotor};
 }
 export function createVehicle(type){
-  if(type==='suv')return createSUV();
-  if(type==='bike')return createSuperbike();
-  if(type==='heli')return createHelicopter();
-  return createSupercar();
+  let v;
+  if(type==='suv')v=createSUV();
+  else if(type==='bike')v=createSuperbike();
+  else if(type==='heli')v=createHelicopter();
+  else if(type==='hypercar')v=createHypercar();
+  else if(type==='diamond')v=createDiamondCar();
+  else if(type==='formula')v=createFormulaCar();
+  else if(type==='police')v=createPoliceCar();
+  else if(type==='jet')v=createJet();
+  else if(type==='plane')v=createPropPlane();
+  else v=createSupercar();
+  // Clone materials so each vehicle can be repainted individually
+  v.paintMats=[];
+  v.group.traverse(o=>{
+    if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){
+      o.material=o.material.clone();
+      if(o.material.metalness>=0.55&&o.material.emissiveIntensity<1.2)v.paintMats.push(o.material);
+    }
+  });
+  return v;
+}
+export function paintVehicle(v,hex){
+  for(const m of v.paintMats)m.color.set(hex);
+}
+
+// ---- Extra vehicles (Play-Store-app style roster) ----
+export function createHypercar(){
+  const g=new THREE.Group(),wheels=[];
+  const white=new THREE.MeshStandardMaterial({color:0xf7f7f5,metalness:0.75,roughness:0.25});
+  box(2.1,0.46,4.9,white,0,0.48,0,g);
+  box(1.95,0.3,1.6,black,0,0.4,1.95,g);
+  box(0.5,0.14,4.9,gold,0,0.74,0,g);                       // gold spine
+  const cabin=box(1.45,0.52,1.9,glass,0,0.92,-0.3,g);
+  box(2.25,0.1,0.6,black,0,1.08,-2.35,g);
+  box(0.12,0.5,0.4,gold,-0.85,0.8,-2.3,g);box(0.12,0.5,0.4,gold,0.85,0.8,-2.3,g);
+  box(1.85,0.16,0.12,redMat,0,0.62,-2.48,g);
+  headlights(g,0.54,2.72,0.7);
+  wheel(0.43,0.36,-1.0,0.43,1.65,g,wheels);wheel(0.43,0.36,1.0,0.43,1.65,g,wheels);
+  wheel(0.47,0.4,-1.0,0.47,-1.7,g,wheels);wheel(0.47,0.4,1.0,0.47,-1.7,g,wheels);
+  return {group:g,wheels,type:'hypercar',name:'Lion Hypercar',radius:2.25,maxSpeed:42,accel:21,seatY:0.55};
+}
+export function createDiamondCar(){
+  const g=new THREE.Group(),wheels=[];
+  const dia=new THREE.MeshStandardMaterial({color:0xbfe9ff,metalness:0.95,roughness:0.08,emissive:0x2a6b8a,emissiveIntensity:0.55});
+  box(2.05,0.5,4.7,dia,0,0.52,0,g);
+  box(1.9,0.32,1.5,gold,0,0.42,1.85,g);
+  box(1.5,0.55,2.0,glass,0,0.98,-0.25,g);
+  box(2.15,0.1,0.55,gold,0,1.05,-2.25,g);
+  for(let i=0;i<14;i++){
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.13),dia);
+    gem.position.set((Math.random()-0.5)*1.7,0.82,(Math.random()-0.5)*4.2);g.add(gem);
+  }
+  headlights(g,0.58,2.62,0.68);
+  wheel(0.42,0.34,-0.98,0.42,1.55,g,wheels);wheel(0.42,0.34,0.98,0.42,1.55,g,wheels);
+  wheel(0.46,0.38,-0.98,0.46,-1.6,g,wheels);wheel(0.46,0.38,0.98,0.46,-1.6,g,wheels);
+  return {group:g,wheels,type:'diamond',name:'Diamond Supercar',radius:2.2,maxSpeed:40,accel:20,seatY:0.55};
+}
+export function createFormulaCar(){
+  const g=new THREE.Group(),wheels=[];
+  const red=new THREE.MeshStandardMaterial({color:0xc8102e,metalness:0.6,roughness:0.3});
+  box(0.85,0.42,4.4,red,0,0.5,0,g);
+  box(0.5,0.3,1.6,gold,0,0.42,1.9,g);
+  box(0.95,0.55,1.1,black,0,0.82,-0.5,g);                  // cockpit
+  box(2.0,0.1,0.55,black,0,0.32,2.45,g);                   // front wing
+  box(1.7,0.12,0.5,red,0,1.15,-2.2,g);                     // rear wing
+  box(0.12,0.65,0.4,black,0,0.8,-2.2,g);
+  wheel(0.46,0.42,-0.95,0.46,1.6,g,wheels);wheel(0.46,0.42,0.95,0.46,1.6,g,wheels);
+  wheel(0.5,0.5,-0.98,0.5,-1.65,g,wheels);wheel(0.5,0.5,0.98,0.5,-1.65,g,wheels);
+  return {group:g,wheels,type:'formula',name:'Formula Racer',radius:2.1,maxSpeed:46,accel:24,seatY:0.6};
+}
+export function createPoliceCar(){
+  const g=new THREE.Group(),wheels=[];
+  const white=new THREE.MeshStandardMaterial({color:0xf2f4f8,metalness:0.5,roughness:0.35});
+  box(2.05,0.62,4.7,white,0,0.62,0,g);
+  box(1.7,0.62,2.1,glass,0,1.2,-0.25,g);
+  box(2.08,0.3,1.0,black,0,0.72,1.75,g);
+  const barR=box(0.62,0.22,0.4,new THREE.MeshStandardMaterial({color:0xff2233,emissive:0xff2233,emissiveIntensity:2}),-0.36,1.62,-0.25,g);
+  const barB=box(0.62,0.22,0.4,new THREE.MeshStandardMaterial({color:0x2266ff,emissive:0x2266ff,emissiveIntensity:2}),0.36,1.62,-0.25,g);
+  headlights(g,0.68,2.42,0.68);
+  wheel(0.44,0.36,-0.98,0.44,1.55,g,wheels);wheel(0.44,0.36,0.98,0.44,1.55,g,wheels);
+  wheel(0.44,0.36,-0.98,0.44,-1.6,g,wheels);wheel(0.44,0.36,0.98,0.44,-1.6,g,wheels);
+  return {group:g,wheels,type:'police',name:'Police Car',radius:2.2,maxSpeed:36,accel:19,seatY:0.6,barR,barB};
+}
+export function createJet(){
+  const g=new THREE.Group(),wheels=[];
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.95,7.5,16),chrome);
+  body.rotation.x=Math.PI/2;body.position.y=1.35;body.castShadow=true;g.add(body);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.72,2.2,16),gold);
+  nose.rotation.x=Math.PI/2;nose.position.set(0,1.35,4.8);g.add(nose);
+  const cockpit=new THREE.Mesh(new THREE.SphereGeometry(0.66,16,12),glass);
+  cockpit.scale.set(0.9,0.75,1.7);cockpit.position.set(0,1.85,2.2);g.add(cockpit);
+  const wing=box(7.6,0.14,1.7,gold,0,1.15,-0.6,g);wing.rotation.y=0.0;
+  box(3.2,0.12,1.0,black,0,1.6,-3.7,g);
+  box(0.14,1.7,1.2,black,0,2.3,-3.7,g);
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(0.55,2.4,12),
+    new THREE.MeshBasicMaterial({color:0x66c2ff,transparent:true,opacity:0.75}));
+  flame.rotation.x=-Math.PI/2;flame.position.set(0,1.35,-4.9);g.add(flame);
+  wheel(0.34,0.24,0,0.34,2.6,g,wheels);wheel(0.38,0.28,-0.9,0.38,-0.8,g,wheels);wheel(0.38,0.28,0.9,0.38,-0.8,g,wheels);
+  return {group:g,wheels,type:'jet',name:'Fighter Jet',radius:3.0,maxSpeed:62,accel:20,seatY:1.2,flame};
+}
+export function createPropPlane(){
+  const g=new THREE.Group(),wheels=[];
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.65,6.2,16),gold2);
+  body.rotation.x=Math.PI/2;body.position.y=1.45;body.castShadow=true;g.add(body);
+  const cockpit=new THREE.Mesh(new THREE.SphereGeometry(0.78,16,12),glass);
+  cockpit.scale.set(0.95,0.85,1.5);cockpit.position.set(0,1.95,0.7);g.add(cockpit);
+  box(9.2,0.14,1.5,creamWing(),0,2.45,0.55,g);
+  box(3.4,0.12,1.0,black,0,1.95,-3.0,g);
+  box(0.14,1.5,1.0,gold,0,2.5,-3.0,g);
+  const prop=new THREE.Group();prop.position.set(0,1.45,3.25);g.add(prop);
+  box(0.22,3.4,0.08,black,0,0,0,prop);box(3.4,0.22,0.08,black,0,0,0,prop);
+  wheel(0.4,0.28,-0.95,0.4,1.1,g,wheels);wheel(0.4,0.28,0.95,0.4,1.1,g,wheels);wheel(0.3,0.2,0,0.3,-2.6,g,wheels);
+  return {group:g,wheels,type:'plane',name:'Royal Propeller Plane',radius:3.0,maxSpeed:44,accel:14,seatY:1.3,prop};
+  function creamWing(){return new THREE.MeshStandardMaterial({color:0xf6ecd7,roughness:0.45});}
 }

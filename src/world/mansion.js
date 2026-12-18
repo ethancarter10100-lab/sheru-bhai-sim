@@ -28,8 +28,99 @@ function signTexture(){
 
 export function createMansion(scene){
   const g=new THREE.Group();
-  // Main block + wings (front faces +z, mansion centre z=-40)
-  box(38,15,18,cream,0,7.5,-40,g);
+  // Main block: hollow shell so every room is walkable (front faces +z, centre z=-40)
+  // Front facade segments with a grand central doorway (x -2.7..2.7)
+  box(16.3,15,1.2,cream,-10.85,7.5,-31.2,g);
+  box(16.3,15,1.2,cream,10.85,7.5,-31.2,g);
+  box(5.4,7.4,1.2,cream,0,11.3,-31.2,g);              // facade above door
+  box(38,15,1.2,cream,0,7.5,-48.8,g);                 // back wall
+  box(1.2,15,18,cream,-18.4,7.5,-40,g);               // side walls
+  box(1.2,15,18,cream,18.4,7.5,-40,g);
+  box(37,0.5,17.5,new THREE.MeshStandardMaterial({color:0xe9e2d2,roughness:0.25}),0,0.25,-40,g); // marble floor
+  box(36,0.4,17,cream2,0,7.2,-40,g);                  // interior ceiling
+  // Red carpet hall
+  box(4.6,0.08,15,new THREE.MeshStandardMaterial({color:0xa81226,roughness:0.9}),0,0.54,-39,g);
+  colliders.push({minX:-19,maxX:-2.7,minZ:-31.9,maxZ:-30.5});
+  colliders.push({minX:2.7,maxX:19,minZ:-31.9,maxZ:-30.5});
+  colliders.push({minX:-19,maxX:19,minZ:-49.5,maxZ:-48.1});
+  colliders.push({minX:-19.1,maxX:-17.7,minZ:-49,maxZ:-31});
+  colliders.push({minX:17.7,maxX:19.1,minZ:-49,maxZ:-31});
+  // Interior partitions with door gaps: master suite (west), office (east), gold room (back-west), guest (back-east)
+  function partition(w,d,x,z){ box(w,6.8,d,cream2,x,3.9,z,g); colliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}); }
+  partition(0.5,9.5,-8,-36.2);      // west rooms wall (gap z -41..-48 side via second seg)
+  partition(0.5,3.4,-8,-46.6);
+  partition(0.5,9.5,8,-36.2);
+  partition(0.5,3.4,8,-46.6);
+  partition(7.5,0.5,-13.8,-41.5);   // master / gold room divider (gap x -10..-8)
+  partition(7.5,0.5,13.8,-41.5);
+  // Swinging grand doors
+  const doorL=new THREE.Group(), doorR=new THREE.Group();
+  doorL.position.set(-2.7,0,-31.2); doorR.position.set(2.7,0,-31.2);
+  box(2.7,6.4,0.24,black,1.35,3.7,0,doorL); box(2.7,6.4,0.24,black,-1.35,3.7,0,doorR);
+  box(0.18,6.4,0.3,gold,2.55,3.7,0,doorL); box(0.18,6.4,0.3,gold,-2.55,3.7,0,doorR);
+  g.add(doorL,doorR);
+  // Gold lion statues in hall
+  function lionStatue(x,z){
+    const s=new THREE.Group(); s.position.set(x,0.5,z);
+    box(1.5,0.7,2.4,black,0,0.35,0,s);
+    box(0.95,0.95,1.7,gold,0,1.25,-0.1,s);
+    const mane=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.3,10,20),gold);
+    mane.position.set(0,1.95,0.85); mane.castShadow=true; s.add(mane);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.52,16,14),gold);
+    head.position.set(0,1.95,0.9); head.castShadow=true; s.add(head);
+    for(const lx of[-0.35,0.35])for(const lz of[-0.7,0.55])
+      box(0.3,0.85,0.3,gold,lx,0.85,lz,s);
+    g.add(s); colliders.push({x,z,r:1.35});
+  }
+  lionStatue(-4.6,-35); lionStatue(4.6,-35); lionStatue(-4.6,-45); lionStatue(4.6,-45);
+  // Master suite: royal bed + wardrobe
+  const bedMat=new THREE.MeshStandardMaterial({color:0x7a1020,roughness:0.8});
+  box(3.6,0.8,5.2,bedMat,-14.5,0.9,-35.5,g);
+  box(3.6,1.9,0.4,gold,-14.5,1.6,-38.2,g);
+  box(3.3,0.35,2.0,cream,-14.5,1.35,-37.2,g);
+  colliders.push({x:-14.5,z:-35.5,r:2.5});
+  box(4.6,4.6,1.0,new THREE.MeshStandardMaterial({color:0x4a2f18,roughness:0.55}),-15.8,2.8,-32.6,g); // wardrobe
+  box(0.16,4.2,0.12,gold,-15.8,2.8,-32.05,g);
+  colliders.push({x:-15.8,z:-32.6,r:1.9});
+  // Office: desk, chair, shelves
+  box(4.2,0.3,1.9,new THREE.MeshStandardMaterial({color:0x3a2412,roughness:0.5}),14.5,1.5,-34.5,g);
+  box(3.8,1.2,1.6,black,14.5,0.85,-34.5,g);
+  box(1.1,1.5,1.1,bedMat,14.5,1.1,-36.6,g);
+  box(4.8,4.4,0.8,new THREE.MeshStandardMaterial({color:0x4a2f18,roughness:0.55}),15.9,2.7,-32.6,g);
+  colliders.push({x:14.5,z:-34.8,r:2.1},{x:15.9,z:-32.6,r:1.8});
+  // Gold room: huge gold pile + bars + cash stacks
+  const pile=new THREE.Mesh(new THREE.ConeGeometry(3.4,2.6,20),gold);
+  pile.position.set(-13.5,1.8,-45.5); pile.castShadow=true; g.add(pile);
+  for(let i=0;i<16;i++){
+    const bar=box(0.85,0.3,0.42,gold,-16.5+Math.random()*6,0.7+Math.random()*0.5,-48+Math.random()*4.6,g);
+    bar.rotation.y=Math.random()*Math.PI;
+  }
+  colliders.push({x:-13.5,z:-45.5,r:3.2});
+  // Guest room: sofa + TV
+  box(4.4,1.1,1.6,new THREE.MeshStandardMaterial({color:0x24507a,roughness:0.85}),14.5,1.05,-45.5,g);
+  box(4.4,1.2,0.4,new THREE.MeshStandardMaterial({color:0x24507a,roughness:0.85}),14.5,1.8,-46.3,g);
+  box(4.6,2.6,0.2,black,14.5,2.9,-48.0,g);
+  box(4.2,2.25,0.1,glass,14.5,2.9,-47.85,g);
+  colliders.push({x:14.5,z:-45.7,r:2.3});
+  // Interior warm lights
+  for(const [lx,lz] of [[0,-36],[0,-45],[-13,-36],[13,-36]]){
+    const pl=new THREE.PointLight(0xffd9a0,26,24,1.8);
+    pl.position.set(lx,6.2,lz); g.add(pl);
+  }
+  // Pool deck (east side inside perimeter)
+  box(13,0.5,9,cream2,27.5,0.25,14,g);
+  const pool=new THREE.Mesh(new THREE.BoxGeometry(10.5,0.4,6.4),
+    new THREE.MeshStandardMaterial({color:0x22a8dd,transparent:true,opacity:0.88,roughness:0.12}));
+  pool.position.set(27.5,0.42,14); g.add(pool);
+  box(11.2,0.28,0.5,gold,27.5,0.62,10.6,g); box(11.2,0.28,0.5,gold,27.5,0.62,17.4,g);
+  colliders.push({minX:21.5,maxX:33.5,minZ:10.2,maxZ:17.8});
+  for(const px of [23,32]){
+    const um=new THREE.Mesh(new THREE.ConeGeometry(2.1,0.7,10),bedMat);
+    um.position.set(px,3.1,19.6); um.castShadow=true; g.add(um);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,3,6),gold);
+    pole.position.set(px,1.6,19.6); g.add(pole);
+  }
+
   box(14,10,15,cream2,-25,5,-40,g);
   box(14,10,15,cream2,25,5,-40,g);
   box(40,1.2,20,gold,0,15.4,-40,g);
@@ -54,8 +145,6 @@ export function createMansion(scene){
   }
   box(28,0.8,4.4,cream2,0,11.2,-29.2,g);          // balcony slab
   box(28,0.35,0.25,gold,0,12.1,-27.2,g);           // balcony rail
-  box(5.4,7.6,0.4,black,0,3.8,-30.8,g);            // grand door
-  box(0.28,7.6,0.45,gold,0,3.8,-30.75,g);
   for(let i=0;i<4;i++) box(12-i*1.4,0.32,1.1,cream2,0,0.16+i*0.32,-27.6+i*0.85,g);
 
   // Windows
@@ -65,7 +154,8 @@ export function createMansion(scene){
   }
   for(const sx of [-25,25]) for(const y of [3.6,7.4]) for(const dx of [-3.6,0,3.6])
     box(2.2,2.8,0.18,glass,sx+dx,y,-32.4,g);
-  colliders.push({minX:-32,maxX:32,minZ:-49,maxZ:-29.6});
+  colliders.push({minX:-32,maxX:-18.5,minZ:-47.5,maxZ:-32.5});
+  colliders.push({minX:18.5,maxX:32,minZ:-47.5,maxZ:-32.5});
 
   // Circular fountain (centre 0,-8)
   const fountain=new THREE.Group(); fountain.position.set(0,0,-8);
@@ -143,6 +233,10 @@ export function createMansion(scene){
       p.needsUpdate=true;
       water.position.y=0.95+Math.sin(t*2.2)*0.03;
       // automatic gate: opens when player close
+      const dd=Math.hypot(playerPos.x-0,playerPos.z+31.2);
+      const doorTarget=dd<7?1.85:0;
+      doorL.rotation.y+=( -doorTarget-doorL.rotation.y)*0.08;
+      doorR.rotation.y+=( doorTarget-doorR.rotation.y)*0.08;
       const d=Math.hypot(playerPos.x-0,playerPos.z-28);
       const target=d<13?1:0;
       openAmount+=(target-openAmount)*0.045;
@@ -151,5 +245,7 @@ export function createMansion(scene){
       return openAmount;
     },
     gateOpen:()=>openAmount,
+    wardrobePos:new THREE.Vector3(-15.8,0,-30.6),
+    goldRoomPos:new THREE.Vector3(-10.6,0,-44.6),
   };
 }
