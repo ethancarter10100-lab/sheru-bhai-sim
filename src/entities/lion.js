@@ -1,0 +1,144 @@
+
+import * as THREE from 'three';
+
+const whiteFur = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.85 });
+const maneMat  = new THREE.MeshStandardMaterial({ color: 0xe8dcc3, roughness: 1 });
+const suitMat  = new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.55 });
+const gold     = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 });
+const black    = new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.45 });
+const pink     = new THREE.MeshStandardMaterial({ color: 0xd98a94, roughness: 0.7 });
+
+function mesh(geo, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z); m.castShadow = true;
+  parent.add(m); return m;
+}
+function lionHead(scale) {
+  const head = new THREE.Group();
+  // Mane: ring of soft spheres around the face
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    mesh(new THREE.SphereGeometry(0.30 * scale, 10, 10), maneMat,
+      Math.cos(a) * 0.42 * scale, Math.sin(a) * 0.42 * scale, -0.10 * scale, head);
+  }
+  mesh(new THREE.SphereGeometry(0.46 * scale, 20, 18), whiteFur, 0, 0, 0, head); // skull
+  // Muzzle + nose + mouth
+  const muzzle = mesh(new THREE.SphereGeometry(0.27 * scale, 14, 12), whiteFur, 0, -0.16 * scale, 0.36 * scale, head);
+  muzzle.scale.set(1.15, 0.8, 0.9);
+  mesh(new THREE.SphereGeometry(0.11 * scale, 10, 8), pink, 0, -0.05 * scale, 0.58 * scale, head);
+  // Eyes
+  for (const s of [-1, 1]) {
+    mesh(new THREE.SphereGeometry(0.065 * scale, 10, 10), black, s * 0.18 * scale, 0.13 * scale, 0.40 * scale, head);
+    const ear = mesh(new THREE.SphereGeometry(0.15 * scale, 10, 10), whiteFur, s * 0.36 * scale, 0.42 * scale, -0.02 * scale, head);
+    ear.scale.set(1, 1, 0.55);
+  }
+  return head;
+}
+
+// Stylized humanoid white lion in a white-and-gold royal suit.
+export function createSheruBhai() {
+  const g = new THREE.Group();
+  const body = new THREE.Group(); g.add(body);
+
+  // Legs (pivot at hip) with gold-trim trousers + black shoes
+  function leg(side) {
+    const hip = new THREE.Group(); hip.position.set(side * 0.22, 1.02, 0);
+    mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.92, 10), suitMat, 0, -0.46, 0, hip);
+    mesh(new THREE.TorusGeometry(0.15, 0.035, 8, 16), gold, 0, -0.86, 0, hip).rotation.x = Math.PI / 2;
+    const shoe = mesh(new THREE.BoxGeometry(0.26, 0.16, 0.48), black, 0, -0.96, 0.10, hip);
+    shoe.geometry.translate(0, 0, 0);
+    body.add(hip); return hip;
+  }
+  // Arms (pivot at shoulder), suit sleeves, white paws
+  function arm(side) {
+    const sh = new THREE.Group(); sh.position.set(side * 0.58, 1.92, 0);
+    mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.82, 10), suitMat, side * 0.06, -0.40, 0, sh);
+    mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 16), gold, side * 0.08, -0.76, 0, sh).rotation.x = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(0.17, 12, 12), whiteFur, side * 0.09, -0.92, 0, sh);
+    sh.rotation.z = side * 0.14;
+    body.add(sh); return sh;
+  }
+  const legL = leg(-1), legR = leg(1), armL = arm(-1), armR = arm(1);
+
+  // Torso: royal suit jacket, gold embroidery trim, buttons, belt
+  const torso = mesh(new THREE.CylinderGeometry(0.50, 0.42, 1.05, 16), suitMat, 0, 1.55, 0, body);
+  torso.scale.z = 0.78;
+  mesh(new THREE.TorusGeometry(0.44, 0.05, 8, 24), gold, 0, 1.06, 0, body).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { // embroidered lapels
+    const lapel = mesh(new THREE.BoxGeometry(0.16, 0.72, 0.06), gold, s * 0.20, 1.78, 0.38, body);
+    lapel.rotation.z = -s * 0.28;
+  }
+  for (let i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(0.055, 10, 10), gold, 0, 1.62 - i * 0.24, 0.42, body);
+  // Gold chain + lion pendant
+  const chain = mesh(new THREE.TorusGeometry(0.34, 0.045, 8, 28), gold, 0, 2.02, 0.16, body);
+  chain.rotation.x = 1.15;
+  mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), gold, 0, 1.76, 0.46, body).rotation.x = Math.PI / 2;
+
+  // Tail with gold ring
+  const tail = new THREE.Group(); tail.position.set(0, 1.15, -0.36); body.add(tail);
+  const tailMesh = mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.95, 8), whiteFur, 0, -0.3, -0.28, tail);
+  tailMesh.rotation.x = 0.7;
+  mesh(new THREE.SphereGeometry(0.14, 10, 10), maneMat, 0, -0.62, -0.62, tail);
+
+  const head = lionHead(1);
+  head.position.set(0, 2.52, 0); body.add(head);
+  // Small gold crown
+  const crown = new THREE.Group(); crown.position.set(0, 3.06, 0); body.add(crown);
+  mesh(new THREE.CylinderGeometry(0.30, 0.34, 0.22, 14, 1, true), gold, 0, 0, 0, crown);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    mesh(new THREE.ConeGeometry(0.09, 0.26, 6), gold, Math.cos(a) * 0.30, 0.22, Math.sin(a) * 0.30, crown);
+  }
+
+  let walkPhase = 0, punchT = 1;
+  return {
+    group: g,
+    punch() { punchT = 0; },
+    update(dt, speed, t) {
+      walkPhase += dt * (2 + speed * 1.55);
+      const swing = Math.min(speed / 5, 1) * 0.75;
+      legL.rotation.x = Math.sin(walkPhase) * swing;
+      legR.rotation.x = -Math.sin(walkPhase) * swing;
+      armL.rotation.x = -Math.sin(walkPhase) * swing * 0.85;
+      if (punchT < 1) {
+        punchT = Math.min(1, punchT + dt * 3.2);
+        armR.rotation.x = -Math.sin(punchT * Math.PI) * 1.85; // punch forward
+      } else armR.rotation.x = Math.sin(walkPhase) * swing * 0.85;
+      body.position.y = Math.abs(Math.sin(walkPhase)) * swing * 0.09 + Math.sin(t * 2) * 0.015;
+      tail.rotation.y = Math.sin(t * 2.4) * 0.35;
+      head.rotation.y = Math.sin(t * 0.7) * 0.06;
+    },
+  };
+}
+
+// Small white lion cub companion (quadruped).
+export function createCub() {
+  const g = new THREE.Group();
+  const body = mesh(new THREE.SphereGeometry(0.42, 16, 14), whiteFur, 0, 0.52, 0, g);
+  body.scale.set(0.85, 0.8, 1.25);
+  const head = lionHead(0.62);
+  head.position.set(0, 0.82, 0.52); g.add(head);
+  const legs = [];
+  for (const [x, z] of [[-0.2, 0.32], [0.2, 0.32], [-0.2, -0.34], [0.2, -0.34]]) {
+    const hip = new THREE.Group(); hip.position.set(x, 0.42, z);
+    mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.42, 8), whiteFur, 0, -0.21, 0, hip);
+    g.add(hip); legs.push(hip);
+  }
+  const tail = mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.55, 8), whiteFur, 0, 0.72, -0.62, g);
+  tail.rotation.x = -0.8;
+  mesh(new THREE.SphereGeometry(0.10, 10, 10), maneMat, 0, 0.92, -0.82, g);
+  // Tiny gold collar
+  mesh(new THREE.TorusGeometry(0.30, 0.045, 8, 20), gold, 0, 0.72, 0.40, g).rotation.x = 1.25;
+  let phase = 0;
+  return {
+    group: g,
+    update(dt, speed, t) {
+      phase += dt * (3 + speed * 2.2);
+      const s = Math.min(speed / 4, 1) * 0.7;
+      legs[0].rotation.x = Math.sin(phase) * s; legs[3].rotation.x = Math.sin(phase) * s;
+      legs[1].rotation.x = -Math.sin(phase) * s; legs[2].rotation.x = -Math.sin(phase) * s;
+      g.position.y = Math.abs(Math.sin(phase)) * s * 0.07;
+      head.rotation.z = Math.sin(t * 1.8) * 0.07;
+    },
+  };
+}
