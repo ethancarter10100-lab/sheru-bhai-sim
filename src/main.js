@@ -67,6 +67,11 @@ function addVehicle(type, x, z, heading) {
 addVehicle('supercar', -9, 13, 0);
 addVehicle('suv', 9, 13, 0);
 addVehicle('bike', 4.6, 19.5, 0.35);
+// Gold fleet lining the courtyard (reference style)
+addVehicle('supercar', -13.5, 6, 0);
+addVehicle('suv', 13.5, 6, 0);
+addVehicle('diamond', -13.5, 20, 0);
+addVehicle('supercar', 13.5, 20, 0);
 addVehicle('hypercar', -27, 18, 0);            // in Royal Garage
 const jetParked = addVehicle('jet', 66, 24, 0); // on runway
 addVehicle('plane', 52, 44, 1.57);

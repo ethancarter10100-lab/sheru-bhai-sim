@@ -1,10 +1,10 @@
 
 import * as THREE from 'three';
 import { colliders } from './environment.js';
-import { marbleWall, blackMarble, hedgeTex, stoneTiles } from './textures.js';
+import { wallPhoto, blackMarble, hedgePhoto, stonePhoto } from './textures.js';
 
-const cream = new THREE.MeshStandardMaterial({ map: marbleWall(4, 2), roughness: 0.42 });
-const cream2 = new THREE.MeshStandardMaterial({ map: marbleWall(3, 2), color: 0xf0e2c8, roughness: 0.5 });
+const cream = new THREE.MeshStandardMaterial({ map: wallPhoto(3, 1.6), roughness: 0.42 });
+const cream2 = new THREE.MeshStandardMaterial({ map: wallPhoto(2.4, 1.6), color: 0xf0e2c8, roughness: 0.5 });
 const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 });
 const black = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.4, metalness: 0.5 });
 const glass = new THREE.MeshStandardMaterial({ color: 0x1d4e6e, roughness: 0.12, metalness: 0.6, emissive: 0x0d2c42, emissiveIntensity: 0.5 });
@@ -105,7 +105,7 @@ export function createMansion(scene){
   box(38,15,1.2,cream,0,7.5,-48.8,g);                 // back wall
   box(1.2,15,18,cream,-18.4,7.5,-40,g);               // side walls
   box(1.2,15,18,cream,18.4,7.5,-40,g);
-  box(37,0.5,17.5,new THREE.MeshStandardMaterial({map:stoneTiles(10,5),roughness:0.22}),0,0.25,-40,g); // marble floor
+  box(37,0.5,17.5,new THREE.MeshStandardMaterial({map:stonePhoto(8,4),roughness:0.22}),0,0.25,-40,g); // marble floor
   box(36,0.4,17,cream2,0,7.2,-40,g);                  // interior ceiling
   // Red carpet hall
   box(4.6,0.08,15,new THREE.MeshStandardMaterial({color:0xa81226,roughness:0.9}),0,0.54,-39,g);
@@ -261,7 +261,7 @@ export function createMansion(scene){
   g.add(fountain);
   colliders.push({x:0,z:-8,r:5.7});
   const hedgeRing=new THREE.Mesh(new THREE.TorusGeometry(6.6,0.85,10,40),
-    new THREE.MeshStandardMaterial({map:hedgeTex(16,1),roughness:1}));
+    new THREE.MeshStandardMaterial({map:hedgePhoto(14,1),roughness:1}));
   hedgeRing.rotation.x=Math.PI/2; hedgeRing.position.set(0,0.72,-8);
   hedgeRing.castShadow=true; hedgeRing.receiveShadow=true; g.add(hedgeRing);
 

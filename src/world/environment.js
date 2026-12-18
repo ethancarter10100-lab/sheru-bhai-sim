@@ -1,12 +1,12 @@
 
 import * as THREE from 'three';
-import { stoneTiles, grassTex, asphaltTex, hedgeTex } from './textures.js';
+import { stonePhoto, grassPhoto, asphaltTex, hedgePhoto } from './textures.js';
 
 const M = {
   sand: new THREE.MeshStandardMaterial({ color: 0xf2d492, roughness: 1 }),
-  lawn: new THREE.MeshStandardMaterial({ map: grassTex(), roughness: 1 }),
+  lawn: new THREE.MeshStandardMaterial({ map: grassPhoto(30,30), roughness: 1 }),
   asphalt: new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: 0.95 }),
-  marble: new THREE.MeshStandardMaterial({ map: stoneTiles(9, 6), roughness: 0.32 }),
+  marble: new THREE.MeshStandardMaterial({ map: stonePhoto(7, 5), roughness: 0.32 }),
   white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x8a6544, roughness: 1 }),
   leaf: new THREE.MeshStandardMaterial({ color: 0x2e9e4f, roughness: 0.9, side: THREE.DoubleSide }),
@@ -107,10 +107,10 @@ export function createEnvironment(scene) {
   // Stone-tile courtyard + driveway (screenshot look)
   scene.add(flat(new THREE.PlaneGeometry(46, 30), M.marble, 0, 0.04, -14));
   const drive = flat(new THREE.PlaneGeometry(13, 30),
-    new THREE.MeshStandardMaterial({ map: stoneTiles(3, 7), roughness: 0.35 }), 0, 0.045, 13);
+    new THREE.MeshStandardMaterial({ map: stonePhoto(2.2, 5), roughness: 0.35 }), 0, 0.045, 13);
   scene.add(drive);
   // Trimmed hedges flanking driveway + lawn edges
-  const hedgeMat = new THREE.MeshStandardMaterial({ map: hedgeTex(8, 1), roughness: 1 });
+  const hedgeMat = new THREE.MeshStandardMaterial({ map: hedgePhoto(7, 1), roughness: 1 });
   function hedge(w, d, x, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.15, d), hedgeMat);
     m.position.set(x, 0.58, z); m.castShadow = true; m.receiveShadow = true;

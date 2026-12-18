@@ -17,6 +17,21 @@ function noise(g,w,h,n,colors,rMin=1,rMax=3){
   }
   g.globalAlpha=1;
 }
+
+import { stoneData, wallData, grassData, hedgeData } from './photo-data.js';
+const loader=new THREE.TextureLoader();
+const PHOTO={ 'stone.webp':stoneData,'wall.webp':wallData,'grass.webp':grassData,'hedge.webp':hedgeData };
+function photoTex(file,rx,ry){
+  const t=loader.load(PHOTO[file]);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+  t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+export const stonePhoto=(rx=8,ry=8)=>photoTex('stone.webp',rx,ry);
+export const wallPhoto=(rx=3,ry=2)=>photoTex('wall.webp',rx,ry);
+export const grassPhoto=(rx=26,ry=26)=>photoTex('grass.webp',rx,ry);
+export const hedgePhoto=(rx=6,ry=1)=>photoTex('hedge.webp',rx,ry);
+
 export const stoneTiles=(rx=8,ry=8)=>canvasTex(512,512,(g,w,h)=>{
   g.fillStyle='#c9b18c';g.fillRect(0,0,w,h);
   const tile=128;

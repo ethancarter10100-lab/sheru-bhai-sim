@@ -202,3 +202,25 @@ html, body {
   #buttons .round-btn.big{width:74px;height:74px;font-size:34px}
   #btn-phone{width:62px;height:62px;font-size:30px;transform:translateX(-210%)}
 }
+
+/* ===== Screenshot HUD layout v2 ===== */
+.round-btn svg{width:58%;height:58%;pointer-events:none}
+#btn-back{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:6}
+#top-left{top:64px!important}
+#buttons{position:absolute;inset:0;display:block!important;pointer-events:none}
+#buttons .round-btn{position:absolute;pointer-events:auto}
+#btn-sprint{top:max(14px,env(safe-area-inset-top));right:104px;width:76px;height:76px}
+#btn-shoot{top:max(14px,env(safe-area-inset-top))!important;right:max(14px,env(safe-area-inset-right))!important;bottom:auto!important;width:76px;height:76px}
+#btn-money{top:17%;right:23%;width:74px;height:74px}
+#btn-punch{top:36%;right:5.5%;width:104px;height:104px}
+#btn-jump{bottom:118px;right:4.5%;width:92px;height:92px}
+#btn-enter{bottom:226px!important;right:6%!important}
+#keys-hint{display:none!important}
+@media (max-height:480px){
+  #btn-sprint,#btn-shoot{width:60px;height:60px}
+  #btn-sprint{right:84px}
+  #btn-money{width:58px;height:58px;top:14%}
+  #btn-punch{width:82px;height:82px}
+  #btn-jump{width:72px;height:72px;bottom:92px}
+  #top-left{top:52px!important}
+}

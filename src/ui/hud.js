@@ -10,9 +10,9 @@ export function createHUD(callbacks) {
   hud.innerHTML =
     '<div id="top-left">' +
       '<canvas id="minimap" width="132" height="132"></canvas>' +
-      '<button id="music-btn" class="round-btn small" aria-label="Music on or off">\u{1F507}</button>' +
+      '<button id="music-btn" class="round-btn small" aria-label="Music on or off"><svg viewBox=\'0 0 24 24\' fill=\'#fff\' aria-hidden=\'true\'><path d=\'M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z\'/></svg></button>' +
     '</div>' +
-    '<div id="title">\u{1F981} SHERU BHAI</div>' +
+    '<button id="btn-back" class="round-btn small" aria-label="Back"><svg viewBox=\'0 0 24 24\' fill=\'#fff\' aria-hidden=\'true\'><path d=\'M20 11H7.8l4.6-4.6L11 5l-7 7 7 7 1.4-1.4L7.8 13H20v-2z\'/></svg></button>' +
     '<div id="bottom-left">' +
       '<div id="bars">' +
         '<div class="bar"><div id="health-fill"></div></div>' +
@@ -119,7 +119,7 @@ export function createHUD(callbacks) {
   const musicBtn = hud.querySelector('#music-btn');
   musicBtn.addEventListener('pointerdown', e => {
     e.preventDefault();
-    musicBtn.textContent = toggleMusic() ? '\u{1F50A}' : '\u{1F507}';
+    musicBtn.style.opacity = toggleMusic() ? '1' : '0.55';
   });
 
   const healthFill = hud.querySelector('#health-fill');
