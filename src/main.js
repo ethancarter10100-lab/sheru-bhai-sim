@@ -19,11 +19,11 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.04;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
 const { ocean, sun, hemi } = createEnvironment(scene);
 // Real reflections on gold/glass/car paint
 import('three/addons/environments/RoomEnvironment.js').then(({ RoomEnvironment }) => {
@@ -109,7 +109,7 @@ for (let i = 0; i < 130; i++) {
 }
 const state = {
   velY: 0, grounded: true, heading: Math.PI, health: 100, stamina: 100, speed: 0,
-  camYaw: 0, camPitch: 0.34, camDist: 10.5, camMode: 0,
+  camYaw: 0, camPitch: 0.27, camDist: 12.5, camMode: 0,
   driving: null, guardsFollow: false, weather: 'day', leverCooldown: 0, gateWasOpen: false,
   wanted: 0, autoWeather: false, weatherTimer: 40, race: null, ballVel: new THREE.Vector3(),
 };

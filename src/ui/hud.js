@@ -166,8 +166,8 @@ export function createHUD(callbacks) {
       map.clearRect(0, 0, S, S);
       map.save();
       map.beginPath(); map.arc(C, C, C - 2, 0, Math.PI * 2); map.clip();
-      map.fillStyle = 'rgba(20,90,140,0.75)'; map.fillRect(0, 0, S, S);        // ocean
-      map.fillStyle = 'rgba(88,184,76,0.9)';                                    // island
+      map.fillStyle = 'rgba(140,216,250,0.95)'; map.fillRect(0, 0, S, S);        // ocean
+      map.fillStyle = 'rgba(168,224,170,0.95)';                                    // island
       map.beginPath(); map.arc(C, C, 92 * scale, 0, Math.PI * 2); map.fill();
       map.strokeStyle = 'rgba(40,42,48,0.9)'; map.lineWidth = 5;                // main road
       map.beginPath(); map.moveTo(C, C + 28 * scale); map.lineTo(C, S); map.stroke();

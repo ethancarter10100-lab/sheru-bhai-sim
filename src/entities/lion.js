@@ -5,7 +5,7 @@ import { furTex, suitFabric } from '../world/textures.js';
 const whiteFur = new THREE.MeshStandardMaterial({ map: furTex('#f1e7d2', '#c3a97e'), roughness: 0.95 });
 const maneMat  = new THREE.MeshStandardMaterial({ map: furTex('#e3d0aa', '#a98a5c'), roughness: 1 });
 const maneDark = new THREE.MeshStandardMaterial({ map: furTex('#cbb083', '#8f7146'), roughness: 1 });
-const suitBase = new THREE.MeshStandardMaterial({ map: suitFabric(), roughness: 0.62 });
+const suitBase = new THREE.MeshStandardMaterial({ map: suitFabric(), color: 0xe9dcbe, roughness: 0.66 });
 const gold     = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 });
 const black    = new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.45 });
 const pink     = new THREE.MeshStandardMaterial({ color: 0xd98a94, roughness: 0.7 });
@@ -30,11 +30,10 @@ function lionHead(scale) {
       // longer at bottom (chest mane), shorter on top
       const down = Math.max(0, -Math.sin(a));
       const len = ring.len * (0.82 + down * 0.55) * S;
-      const tuft = mesh(new THREE.ConeGeometry(ring.rad * S, len, 7), ring.mat,
+      const tuft = mesh(new THREE.SphereGeometry(ring.rad * S, 10, 12), ring.mat,
         Math.cos(a) * ring.r * S, Math.sin(a) * ring.r * S - down * 0.10 * S, ring.z * S, head);
-      tuft.rotation.z = a + Math.PI / 2 + Math.PI; // point outward-down
-      tuft.rotation.x = 0.18;
-      tuft.scale.z = 0.72;
+      tuft.rotation.z = a - Math.PI / 2; // long axis radial, soft fur clump
+      tuft.scale.set(0.85, len / (ring.rad * S) * 0.62, 0.72);
     }
   }
   // Skull: narrower, longer face
