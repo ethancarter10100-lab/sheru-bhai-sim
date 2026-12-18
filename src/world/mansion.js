@@ -1,9 +1,10 @@
 
 import * as THREE from 'three';
 import { colliders } from './environment.js';
+import { marbleWall, blackMarble, hedgeTex, stoneTiles } from './textures.js';
 
-const cream = new THREE.MeshStandardMaterial({ color: 0xf6ecd7, roughness: 0.45 });
-const cream2 = new THREE.MeshStandardMaterial({ color: 0xefe0c4, roughness: 0.5 });
+const cream = new THREE.MeshStandardMaterial({ map: marbleWall(4, 2), roughness: 0.42 });
+const cream2 = new THREE.MeshStandardMaterial({ map: marbleWall(3, 2), color: 0xf0e2c8, roughness: 0.5 });
 const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 });
 const black = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.4, metalness: 0.5 });
 const glass = new THREE.MeshStandardMaterial({ color: 0x1d4e6e, roughness: 0.12, metalness: 0.6, emissive: 0x0d2c42, emissiveIntensity: 0.5 });
@@ -15,15 +16,83 @@ function box(w,h,d,mat,x,y,z,parent){
   parent.add(m); return m;
 }
 function signTexture(){
-  const c=document.createElement('canvas'); c.width=1024; c.height=192;
+  const c=document.createElement('canvas'); c.width=1024; c.height=640;
   const g=c.getContext('2d');
-  g.fillStyle='#0c0d10'; g.fillRect(0,0,1024,192);
-  g.strokeStyle='#d4af37'; g.lineWidth=8; g.strokeRect(12,12,1000,168);
-  g.font='120px serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillText('\u{1F981}',112,102); g.fillText('\u{1F981}',912,102);
-  g.fillStyle='#f5cf5e'; g.font='900 96px Georgia, serif';
-  g.fillText('SHERU BHAI',512,100);
-  const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t;
+  g.fillStyle='#0b0c10'; g.fillRect(0,0,1024,640);
+  for(let i=0;i<34;i++){ // gold marble veins
+    g.strokeStyle=i%3?'rgba(212,175,55,0.45)':'rgba(230,230,240,0.32)';
+    g.lineWidth=0.8+Math.random()*2.2;
+    g.beginPath(); let x=Math.random()*1024,y=0; g.moveTo(x,y);
+    while(y<640){x+=(Math.random()-0.5)*90;y+=40+Math.random()*50;g.lineTo(x,y);}
+    g.stroke();
+  }
+  g.strokeStyle='#d4af37'; g.lineWidth=10; g.strokeRect(16,16,992,608);
+  g.fillStyle='#f5cf5e'; g.textAlign='center';
+  g.font='90px serif'; g.fillText('\u{1F451}',512,118);
+  g.font='900 128px Georgia, serif';
+  g.fillText('SHERU BHAI',512,262);
+  // Golden lion emblem: mane rays + face
+  const cx=512,cy=452;
+  g.save(); g.translate(cx,cy);
+  for(let i=0;i<28;i++){
+    const a=i/28*Math.PI*2, r1=92, r2=128+((i%2)*26);
+    g.strokeStyle=i%2?'#b8860b':'#f5cf5e'; g.lineWidth=13; g.lineCap='round';
+    g.beginPath(); g.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);
+    g.lineTo(Math.cos(a)*r2,Math.sin(a)*r2); g.stroke();
+  }
+  const grad=g.createRadialGradient(-24,-30,10,0,0,105);
+  grad.addColorStop(0,'#ffe9a8'); grad.addColorStop(0.65,'#e9b93c'); grad.addColorStop(1,'#a87c14');
+  g.fillStyle=grad; g.beginPath(); g.arc(0,0,98,0,7); g.fill();
+  g.fillStyle='#8a6408';
+  g.beginPath(); g.ellipse(0,34,44,34,0,0,7); g.fill();      // muzzle shadow
+  g.fillStyle='#5e4306';
+  g.beginPath(); g.moveTo(-17,14); g.lineTo(17,14); g.lineTo(0,36); g.closePath(); g.fill(); // nose
+  g.strokeStyle='#5e4306'; g.lineWidth=6;
+  g.beginPath(); g.moveTo(0,36); g.lineTo(0,54);
+  g.moveTo(0,54); g.quadraticCurveTo(-22,72,-40,58);
+  g.moveTo(0,54); g.quadraticCurveTo(22,72,40,58); g.stroke();
+  for(const s of[-1,1]){ // eyes
+    g.fillStyle='#3a2a04';
+    g.beginPath(); g.ellipse(s*38,-24,13,8,s*0.25,0,7); g.fill();
+    g.strokeStyle='#8a6408'; g.lineWidth=7;
+    g.beginPath(); g.moveTo(s*56,-48); g.quadraticCurveTo(s*38,-58,s*18,-48); g.stroke();
+  }
+  g.restore();
+  const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function lionPanelTexture(){
+  const c=document.createElement('canvas'); c.width=512; c.height=768;
+  const g=c.getContext('2d');
+  g.fillStyle='#0b0c10'; g.fillRect(0,0,512,768);
+  for(let i=0;i<22;i++){
+    g.strokeStyle='rgba(212,175,55,0.4)'; g.lineWidth=1+Math.random()*2;
+    g.beginPath(); let x=Math.random()*512,y=0; g.moveTo(x,y);
+    while(y<768){x+=(Math.random()-0.5)*70;y+=44;g.lineTo(x,y);} g.stroke();
+  }
+  g.strokeStyle='#d4af37'; g.lineWidth=8; g.strokeRect(12,12,488,744);
+  const cx=256,cy=384;
+  g.save(); g.translate(cx,cy);
+  for(let i=0;i<30;i++){
+    const a=i/30*Math.PI*2;
+    g.strokeStyle=i%2?'#b8860b':'#f5cf5e'; g.lineWidth=16; g.lineCap='round';
+    g.beginPath(); g.moveTo(Math.cos(a)*118,Math.sin(a)*118);
+    g.lineTo(Math.cos(a)*(168+(i%2)*34),Math.sin(a)*(168+(i%2)*34)); g.stroke();
+  }
+  const grad=g.createRadialGradient(-30,-40,12,0,0,135);
+  grad.addColorStop(0,'#ffe9a8'); grad.addColorStop(0.65,'#e9b93c'); grad.addColorStop(1,'#a87c14');
+  g.fillStyle=grad; g.beginPath(); g.arc(0,0,126,0,7); g.fill();
+  g.fillStyle='#5e4306';
+  g.beginPath(); g.moveTo(-22,18); g.lineTo(22,18); g.lineTo(0,46); g.closePath(); g.fill();
+  g.strokeStyle='#5e4306'; g.lineWidth=8;
+  g.beginPath(); g.moveTo(0,46); g.lineTo(0,68);
+  g.moveTo(0,68); g.quadraticCurveTo(-28,90,-50,72);
+  g.moveTo(0,68); g.quadraticCurveTo(28,90,50,72); g.stroke();
+  for(const s of[-1,1]){
+    g.fillStyle='#3a2a04';
+    g.beginPath(); g.ellipse(s*48,-30,16,10,s*0.25,0,7); g.fill();
+  }
+  g.restore();
+  const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 
 export function createMansion(scene){
@@ -36,7 +105,7 @@ export function createMansion(scene){
   box(38,15,1.2,cream,0,7.5,-48.8,g);                 // back wall
   box(1.2,15,18,cream,-18.4,7.5,-40,g);               // side walls
   box(1.2,15,18,cream,18.4,7.5,-40,g);
-  box(37,0.5,17.5,new THREE.MeshStandardMaterial({color:0xe9e2d2,roughness:0.25}),0,0.25,-40,g); // marble floor
+  box(37,0.5,17.5,new THREE.MeshStandardMaterial({map:stoneTiles(10,5),roughness:0.22}),0,0.25,-40,g); // marble floor
   box(36,0.4,17,cream2,0,7.2,-40,g);                  // interior ceiling
   // Red carpet hall
   box(4.6,0.08,15,new THREE.MeshStandardMaterial({color:0xa81226,roughness:0.9}),0,0.54,-39,g);
@@ -133,9 +202,19 @@ export function createMansion(scene){
   finial.position.set(0,23.4,-40); g.add(finial);
 
   // Signage board, black & gold, lion emblems
-  const sign=new THREE.Mesh(new THREE.BoxGeometry(24,4.4,0.6),
-    [black,black,black,black,new THREE.MeshStandardMaterial({map:signTexture(),roughness:0.35}),black]);
-  sign.position.set(0,13.2,-30.6); sign.castShadow=true; g.add(sign);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(17,10.6,0.7),
+    [black,black,black,black,new THREE.MeshStandardMaterial({map:signTexture(),roughness:0.3}),black]);
+  sign.position.set(4.5,12.4,-30.4); sign.castShadow=true; g.add(sign);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(5.6,8.4,0.5),
+    [black,black,black,black,new THREE.MeshStandardMaterial({map:lionPanelTexture(),roughness:0.3}),black]);
+  panel.position.set(-11.5,8.6,-30.5); panel.castShadow=true; g.add(panel);
+  // Arched glass window (east facade, screenshot)
+  const arch=new THREE.Group(); arch.position.set(14.8,0,-30.5); g.add(arch);
+  box(4.6,7.6,0.3,glass,0,4.4,0,arch);
+  const archTop=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,0.3,20,1,false,0,Math.PI),glass);
+  archTop.rotation.x=Math.PI/2; archTop.rotation.z=0; archTop.position.set(0,8.2,0); arch.add(archTop);
+  box(5.0,0.35,0.45,gold,0,8.25,0,arch);
+  box(0.22,7.6,0.4,gold,0,4.4,0.05,arch);
 
   // Portico: columns, balcony, grand door, steps
   for(const x of [-12,-7.2,-2.4,2.4,7.2,12]){
@@ -181,6 +260,10 @@ export function createMansion(scene){
   fountain.add(jets);
   g.add(fountain);
   colliders.push({x:0,z:-8,r:5.7});
+  const hedgeRing=new THREE.Mesh(new THREE.TorusGeometry(6.6,0.85,10,40),
+    new THREE.MeshStandardMaterial({map:hedgeTex(16,1),roughness:1}));
+  hedgeRing.rotation.x=Math.PI/2; hedgeRing.position.set(0,0.72,-8);
+  hedgeRing.castShadow=true; hedgeRing.receiveShadow=true; g.add(hedgeRing);
 
   // Perimeter wall (x +-36, z -54..28) with gate gap at x -5..5, z=28
   const wallMat=cream2;
@@ -197,6 +280,9 @@ export function createMansion(scene){
     box(1.4,4.6,1.4,black,x,2.3,28,g);
     const o=new THREE.Mesh(new THREE.SphereGeometry(0.62,16,16),gold);
     o.position.set(x,5.1,28); o.castShadow=true; g.add(o);
+    const plaque=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.4,0.14),
+      [black,black,black,black,new THREE.MeshStandardMaterial({map:lionPanelTexture(),roughness:0.35}),black]);
+    plaque.position.set(x,2.7,28.78); g.add(plaque);
   }
   // Sliding black-and-gold iron gate: two panels
   function gatePanel(side){

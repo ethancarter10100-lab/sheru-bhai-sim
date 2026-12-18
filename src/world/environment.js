@@ -1,11 +1,12 @@
 
 import * as THREE from 'three';
+import { stoneTiles, grassTex, asphaltTex, hedgeTex } from './textures.js';
 
 const M = {
   sand: new THREE.MeshStandardMaterial({ color: 0xf2d492, roughness: 1 }),
-  lawn: new THREE.MeshStandardMaterial({ color: 0x58b84c, roughness: 1 }),
-  asphalt: new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.95 }),
-  marble: new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.35 }),
+  lawn: new THREE.MeshStandardMaterial({ map: grassTex(), roughness: 1 }),
+  asphalt: new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: 0.95 }),
+  marble: new THREE.MeshStandardMaterial({ map: stoneTiles(9, 6), roughness: 0.32 }),
   white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x8a6544, roughness: 1 }),
   leaf: new THREE.MeshStandardMaterial({ color: 0x2e9e4f, roughness: 0.9, side: THREE.DoubleSide }),
@@ -51,10 +52,41 @@ export function createEnvironment(scene) {
   scene.fog = new THREE.Fog(0x9fd8f0, 120, 340);
   const sun = new THREE.DirectionalLight(0xfff2d9, 2.7);
   sun.position.set(60, 80, 35); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 });
   const hemi = new THREE.HemisphereLight(0xcfeaff, 0x8a7a5a, 0.95);
   scene.add(sun, hemi);
+  // Gradient sky dome + soft clouds (screenshot look)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(640, 24, 14),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { top: { value: new THREE.Color(0x2f7fd0) }, mid: { value: new THREE.Color(0x87c5ee) }, bot: { value: new THREE.Color(0xe8f4fc) } },
+      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot;' +
+        'void main(){ float h=normalize(vP).y; vec3 c=h>0.25?mix(mid,top,smoothstep(0.25,0.85,h)):mix(bot,mid,smoothstep(-0.05,0.25,h)); gl_FragColor=vec4(c,1.0); }',
+    }));
+  scene.add(sky);
+  const cloudCanvas = document.createElement('canvas'); cloudCanvas.width = 256; cloudCanvas.height = 128;
+  {
+    const g = cloudCanvas.getContext('2d');
+    for (let i = 0; i < 42; i++) {
+      const x = 30 + Math.random() * 196, y = 44 + Math.random() * 44, r = 16 + Math.random() * 30;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, 'rgba(255,255,255,0.85)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+  }
+  const cloudTex = new THREE.CanvasTexture(cloudCanvas);
+  const clouds = new THREE.Group();
+  for (let i = 0; i < 26; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
+    const a = Math.random() * Math.PI * 2, r = 240 + Math.random() * 260;
+    sp.position.set(Math.cos(a) * r, 95 + Math.random() * 90, Math.sin(a) * r);
+    sp.scale.set(120 + Math.random() * 130, 34 + Math.random() * 30, 1);
+    clouds.add(sp);
+  }
+  scene.add(clouds);
 
   // Ocean
   const oceanMat = new THREE.MeshStandardMaterial({ color: 0x1493c9, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.94 });
@@ -72,8 +104,21 @@ export function createEnvironment(scene) {
   for (let z = 30; z < 86; z += 6) scene.add(flat(new THREE.PlaneGeometry(0.35, 2.6), M.white, 0, 0.05, z));
   for (let x = -32; x <= 32; x += 6) if (Math.abs(x) > 6) scene.add(flat(new THREE.PlaneGeometry(2.6, 0.35), M.white, x, 0.045, 24));
 
-  // Marble courtyard in front of mansion
+  // Stone-tile courtyard + driveway (screenshot look)
   scene.add(flat(new THREE.PlaneGeometry(46, 30), M.marble, 0, 0.04, -14));
+  const drive = flat(new THREE.PlaneGeometry(13, 30),
+    new THREE.MeshStandardMaterial({ map: stoneTiles(3, 7), roughness: 0.35 }), 0, 0.045, 13);
+  scene.add(drive);
+  // Trimmed hedges flanking driveway + lawn edges
+  const hedgeMat = new THREE.MeshStandardMaterial({ map: hedgeTex(8, 1), roughness: 1 });
+  function hedge(w, d, x, z) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.15, d), hedgeMat);
+    m.position.set(x, 0.58, z); m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+  }
+  hedge(1.4, 26, -8.2, 13); hedge(1.4, 26, 8.2, 13);
+  hedge(24, 1.4, -20, 25.5); hedge(24, 1.4, 20, 25.5);
+  hedge(1.4, 18, -24.5, -12); hedge(1.4, 18, 24.5, -12);
   scene.add(flat(new THREE.RingGeometry(5.6, 6.4, 36), M.gold, 0, 0.055, -8));
 
   // Palm trees: beach ring + mansion grounds

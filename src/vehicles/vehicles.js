@@ -13,7 +13,13 @@ function wheel(r,w,x,y,z,p,wheels){
   const g=new THREE.Group();g.position.set(x,y,z);
   const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,20),tyre);
   t.rotation.z=Math.PI/2;t.castShadow=true;g.add(t);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.55,r*0.55,w+0.04,12),gold);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(r*0.62,r*0.62,w+0.05,20),chrome);
+  rim.rotation.z=Math.PI/2;g.add(rim);
+  for(let i=0;i<5;i++){
+    const spoke=new THREE.Mesh(new THREE.BoxGeometry(w+0.09,r*1.08,r*0.20),black);
+    spoke.rotation.x=i/5*Math.PI;g.add(spoke);
+  }
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.24,r*0.24,w+0.1,12),gold);
   hub.rotation.z=Math.PI/2;g.add(hub);
   p.add(g);wheels.push(g);return g;
 }
@@ -25,17 +31,48 @@ function headlights(p,y,z,spread){
     cone.rotation.x=-Math.PI/2-0.06;cone.position.set(s*spread,y-0.1,z+2.4);p.add(cone);
   }
 }
+// Smooth supercar silhouette: extruded side profile with bevel
+function profileBody(mat,width){
+  const s=new THREE.Shape();
+  // x = length axis (front +), y = height
+  s.moveTo(-2.35,0.28);
+  s.quadraticCurveTo(-2.42,0.72,-2.05,0.82);   // rear deck
+  s.quadraticCurveTo(-1.15,0.98,-0.55,1.02);   // engine cover
+  s.quadraticCurveTo(0.35,1.06,1.05,0.88);     // cabin base / hood fall
+  s.quadraticCurveTo(1.95,0.70,2.38,0.52);     // nose slope
+  s.quadraticCurveTo(2.52,0.42,2.44,0.30);     // nose tip
+  s.lineTo(2.30,0.20);s.lineTo(-2.25,0.20);
+  s.quadraticCurveTo(-2.38,0.22,-2.35,0.28);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:width,bevelEnabled:true,bevelThickness:0.16,bevelSize:0.15,bevelSegments:3,steps:1});
+  geo.translate(0,0,-width/2);
+  const m=new THREE.Mesh(geo,mat);
+  m.rotation.y=-Math.PI/2; // shape x -> world +z (front)
+  m.castShadow=true;m.receiveShadow=true;
+  return m;
+}
+function cabinGlass(mat){
+  const s=new THREE.Shape();
+  s.moveTo(-1.25,0.86);
+  s.quadraticCurveTo(-0.95,1.34,-0.25,1.42);
+  s.quadraticCurveTo(0.55,1.44,1.02,1.02);
+  s.quadraticCurveTo(1.18,0.88,0.95,0.86);
+  s.lineTo(-1.25,0.86);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:1.28,bevelEnabled:true,bevelThickness:0.13,bevelSize:0.12,bevelSegments:3,steps:1});
+  geo.translate(0,0,-0.64);
+  const m=new THREE.Mesh(geo,mat);
+  m.rotation.y=-Math.PI/2;m.castShadow=true;
+  return m;
+}
 export function createSupercar(){
   const g=new THREE.Group(),wheels=[];
-  const body=box(2.05,0.52,4.7,gold,0,0.52,0,g);body.geometry.translate(0,0,0);
-  box(1.9,0.34,1.5,gold2,0,0.42,1.85,g);                 // nose
-  const cabin=box(1.55,0.55,2.0,glass,0,0.98,-0.25,g);cabin.scale.x=0.92;
-  box(1.7,0.1,0.55,gold,0,1.28,-0.35,g);                  // roof stripe
+  g.add(profileBody(gold,1.62));
+  g.add(cabinGlass(glass));
+  box(0.34,0.07,2.6,gold2,0,1.06,0.55,g);                 // spine stripe
   box(2.15,0.1,0.55,black,0,1.02,-2.25,g);                // rear spoiler
   box(0.12,0.42,0.4,black,-0.8,0.78,-2.2,g);box(0.12,0.42,0.4,black,0.8,0.78,-2.2,g);
   box(1.8,0.18,0.12,redMat,0,0.66,-2.38,g);
-  headlights(g,0.58,2.62,0.68);
-  wheel(0.42,0.34,-0.98,0.42,1.55,g,wheels);wheel(0.42,0.34,0.98,0.42,1.55,g,wheels);
+  headlights(g,0.52,2.52,0.66);
+  wheel(0.42,0.34,-0.95,0.42,1.55,g,wheels);wheel(0.42,0.34,0.95,0.42,1.55,g,wheels);
   wheel(0.46,0.38,-0.98,0.46,-1.6,g,wheels);wheel(0.46,0.38,0.98,0.46,-1.6,g,wheels);
   return {group:g,wheels,type:'supercar',name:'Gold Supercar',radius:2.2,maxSpeed:34,accel:17,seatY:0.55};
 }
@@ -103,7 +140,7 @@ export function createVehicle(type){
   v.group.traverse(o=>{
     if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){
       o.material=o.material.clone();
-      if(o.material.metalness>=0.55&&o.material.emissiveIntensity<1.2)v.paintMats.push(o.material);
+      if(o.material.metalness>=0.55&&o.material.emissiveIntensity<0.3)v.paintMats.push(o.material);
     }
   });
   return v;
@@ -116,10 +153,9 @@ export function paintVehicle(v,hex){
 export function createHypercar(){
   const g=new THREE.Group(),wheels=[];
   const white=new THREE.MeshStandardMaterial({color:0xf7f7f5,metalness:0.75,roughness:0.25});
-  box(2.1,0.46,4.9,white,0,0.48,0,g);
-  box(1.95,0.3,1.6,black,0,0.4,1.95,g);
-  box(0.5,0.14,4.9,gold,0,0.74,0,g);                       // gold spine
-  const cabin=box(1.45,0.52,1.9,glass,0,0.92,-0.3,g);
+  g.add(profileBody(white,1.66));
+  g.add(cabinGlass(glass));
+  box(0.42,0.08,3.4,gold,0,1.05,0.2,g);                    // gold spine
   box(2.25,0.1,0.6,black,0,1.08,-2.35,g);
   box(0.12,0.5,0.4,gold,-0.85,0.8,-2.3,g);box(0.12,0.5,0.4,gold,0.85,0.8,-2.3,g);
   box(1.85,0.16,0.12,redMat,0,0.62,-2.48,g);
@@ -131,9 +167,8 @@ export function createHypercar(){
 export function createDiamondCar(){
   const g=new THREE.Group(),wheels=[];
   const dia=new THREE.MeshStandardMaterial({color:0xbfe9ff,metalness:0.95,roughness:0.08,emissive:0x2a6b8a,emissiveIntensity:0.55});
-  box(2.05,0.5,4.7,dia,0,0.52,0,g);
-  box(1.9,0.32,1.5,gold,0,0.42,1.85,g);
-  box(1.5,0.55,2.0,glass,0,0.98,-0.25,g);
+  g.add(profileBody(dia,1.62));
+  g.add(cabinGlass(glass));
   box(2.15,0.1,0.55,gold,0,1.05,-2.25,g);
   for(let i=0;i<14;i++){
     const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.13),dia);

@@ -1,9 +1,11 @@
 
 import * as THREE from 'three';
+import { furTex, suitFabric } from '../world/textures.js';
 
-const whiteFur = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.85 });
-const maneMat  = new THREE.MeshStandardMaterial({ color: 0xe8dcc3, roughness: 1 });
-const suitBase = new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.55 });
+const whiteFur = new THREE.MeshStandardMaterial({ map: furTex('#f1e7d2', '#c3a97e'), roughness: 0.95 });
+const maneMat  = new THREE.MeshStandardMaterial({ map: furTex('#e3d0aa', '#a98a5c'), roughness: 1 });
+const maneDark = new THREE.MeshStandardMaterial({ map: furTex('#cbb083', '#8f7146'), roughness: 1 });
+const suitBase = new THREE.MeshStandardMaterial({ map: suitFabric(), roughness: 0.62 });
 const gold     = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 });
 const black    = new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.45 });
 const pink     = new THREE.MeshStandardMaterial({ color: 0xd98a94, roughness: 0.7 });
@@ -15,27 +17,69 @@ function mesh(geo, mat, x, y, z, parent) {
 }
 function lionHead(scale) {
   const head = new THREE.Group();
-  // Mane: ring of soft spheres around the face
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    mesh(new THREE.SphereGeometry(0.30 * scale, 10, 10), maneMat,
-      Math.cos(a) * 0.42 * scale, Math.sin(a) * 0.42 * scale, -0.10 * scale, head);
+  const S = scale;
+  // Big layered mane: elongated fur tufts in 3 rings (screenshot look)
+  const rings = [
+    { n: 18, r: 0.52, len: 0.95, rad: 0.20, z: -0.22, mat: maneDark },
+    { n: 16, r: 0.47, len: 0.85, rad: 0.19, z: -0.10, mat: maneMat },
+    { n: 13, r: 0.40, len: 0.68, rad: 0.17, z: 0.02, mat: maneMat },
+  ];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.n; i++) {
+      const a = (i / ring.n) * Math.PI * 2 + ring.r;
+      // longer at bottom (chest mane), shorter on top
+      const down = Math.max(0, -Math.sin(a));
+      const len = ring.len * (0.82 + down * 0.55) * S;
+      const tuft = mesh(new THREE.ConeGeometry(ring.rad * S, len, 7), ring.mat,
+        Math.cos(a) * ring.r * S, Math.sin(a) * ring.r * S - down * 0.10 * S, ring.z * S, head);
+      tuft.rotation.z = a + Math.PI / 2 + Math.PI; // point outward-down
+      tuft.rotation.x = 0.18;
+      tuft.scale.z = 0.72;
+    }
   }
-  mesh(new THREE.SphereGeometry(0.46 * scale, 20, 18), whiteFur, 0, 0, 0, head); // skull
-  // Muzzle + nose + mouth
-  const muzzle = mesh(new THREE.SphereGeometry(0.27 * scale, 14, 12), whiteFur, 0, -0.16 * scale, 0.36 * scale, head);
-  muzzle.scale.set(1.15, 0.8, 0.9);
-  mesh(new THREE.SphereGeometry(0.11 * scale, 10, 8), pink, 0, -0.05 * scale, 0.58 * scale, head);
-  // Eyes
+  // Skull: narrower, longer face
+  const skull = mesh(new THREE.SphereGeometry(0.42 * S, 24, 20), whiteFur, 0, 0.02 * S, 0.05 * S, head);
+  skull.scale.set(0.88, 1.02, 0.95);
+  // Cheek fur
   for (const s of [-1, 1]) {
-    mesh(new THREE.SphereGeometry(0.065 * scale, 10, 10), black, s * 0.18 * scale, 0.13 * scale, 0.40 * scale, head);
-    const ear = mesh(new THREE.SphereGeometry(0.15 * scale, 10, 10), whiteFur, s * 0.36 * scale, 0.42 * scale, -0.02 * scale, head);
-    ear.scale.set(1, 1, 0.55);
+    const cheek = mesh(new THREE.ConeGeometry(0.20 * S, 0.62 * S, 8), maneMat, s * 0.34 * S, -0.30 * S, 0.10 * S, head);
+    cheek.rotation.z = Math.PI + s * 0.35;
+  }
+  // Muzzle: boxy, lighter, with chin
+  const muzzle = mesh(new THREE.SphereGeometry(0.26 * S, 18, 14),
+    new THREE.MeshStandardMaterial({ map: furTex('#f7efdd', '#d3ba8f'), roughness: 0.95 }),
+    0, -0.20 * S, 0.34 * S, head);
+  muzzle.scale.set(1.12, 0.78, 0.95);
+  const chin = mesh(new THREE.SphereGeometry(0.15 * S, 12, 10), whiteFur, 0, -0.38 * S, 0.30 * S, head);
+  chin.scale.set(1.1, 0.7, 0.9);
+  // Nose: dark triangular + philtrum + mouth line
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0x4a3436, roughness: 0.55 });
+  const nose = mesh(new THREE.ConeGeometry(0.115 * S, 0.13 * S, 4), noseMat, 0, -0.10 * S, 0.56 * S, head);
+  nose.rotation.x = Math.PI / 2 + 0.5; nose.rotation.y = Math.PI / 4; nose.scale.set(1.25, 1, 0.8);
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x6b4a3a, roughness: 0.8 });
+  mesh(new THREE.BoxGeometry(0.022 * S, 0.11 * S, 0.02 * S), mouthMat, 0, -0.24 * S, 0.555 * S, head);
+  for (const s of [-1, 1]) {
+    const lip = mesh(new THREE.BoxGeometry(0.13 * S, 0.022 * S, 0.02 * S), mouthMat, s * 0.065 * S, -0.30 * S, 0.545 * S, head);
+    lip.rotation.z = -s * 0.28;
+  }
+  // Eyes: amber iris, black pupil, brow ridge
+  for (const s of [-1, 1]) {
+    const brow = mesh(new THREE.SphereGeometry(0.13 * S, 12, 10), whiteFur, s * 0.185 * S, 0.20 * S, 0.34 * S, head);
+    brow.scale.set(1.25, 0.55, 0.8);
+    mesh(new THREE.SphereGeometry(0.062 * S, 14, 12),
+      new THREE.MeshStandardMaterial({ color: 0xc47b1e, roughness: 0.25, emissive: 0x5a3405, emissiveIntensity: 0.7 }),
+      s * 0.185 * S, 0.13 * S, 0.415 * S, head);
+    mesh(new THREE.SphereGeometry(0.032 * S, 10, 10), black, s * 0.185 * S, 0.13 * S, 0.465 * S, head);
+    mesh(new THREE.SphereGeometry(0.013 * S, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }), s * 0.205 * S, 0.16 * S, 0.49 * S, head);
+    // ears tucked in mane
+    const ear = mesh(new THREE.SphereGeometry(0.13 * S, 12, 10), maneMat, s * 0.34 * S, 0.40 * S, -0.04 * S, head);
+    ear.scale.set(1, 1, 0.5);
   }
   return head;
 }
 
-// Stylized humanoid white lion in a white-and-gold royal suit.
+// Realistic humanoid white lion in a white-and-gold royal suit.
 export function createSheruBhai() {
   const suitMat = suitBase.clone();
   const g = new THREE.Group();
@@ -55,7 +99,15 @@ export function createSheruBhai() {
     const sh = new THREE.Group(); sh.position.set(side * 0.58, 1.92, 0);
     mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.82, 10), suitMat, side * 0.06, -0.40, 0, sh);
     mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 16), gold, side * 0.08, -0.76, 0, sh).rotation.x = Math.PI / 2;
-    mesh(new THREE.SphereGeometry(0.17, 12, 12), whiteFur, side * 0.09, -0.92, 0, sh);
+    const paw = mesh(new THREE.SphereGeometry(0.16, 14, 12), whiteFur, side * 0.09, -0.94, 0.02, sh);
+    paw.scale.set(0.9, 1.25, 0.95);
+    for (let f = 0; f < 4; f++) {
+      const finger = mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.20, 7), whiteFur,
+        side * 0.09 + (f - 1.5) * 0.065, -1.16, 0.05, sh);
+      finger.rotation.x = 0.18;
+    }
+    // gold bracelet / watch
+    mesh(new THREE.TorusGeometry(0.125, 0.04, 8, 18), gold, side * 0.085, -0.82, 0.01, sh).rotation.x = Math.PI / 2;
     sh.rotation.z = side * 0.14;
     body.add(sh); return sh;
   }
@@ -70,10 +122,27 @@ export function createSheruBhai() {
     lapel.rotation.z = -s * 0.28;
   }
   for (let i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(0.055, 10, 10), gold, 0, 1.62 - i * 0.24, 0.42, body);
+  // Jacket skirt + embroidered pocket flaps + waistcoat V
+  const skirt = mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.42, 16, 1, true), suitMat, 0, 1.02, 0, body);
+  skirt.scale.z = 0.8;
+  for (const s of [-1, 1]) {
+    const pocket = mesh(new THREE.BoxGeometry(0.24, 0.13, 0.05), gold, s * 0.30, 1.22, 0.36, body);
+    pocket.rotation.y = s * 0.35;
+  }
+  const vest = mesh(new THREE.ConeGeometry(0.20, 0.62, 4), gold, 0, 1.78, 0.40, body);
+  vest.rotation.x = Math.PI; vest.rotation.y = Math.PI / 4; vest.scale.z = 0.35;
   // Gold chain + lion pendant
-  const chain = mesh(new THREE.TorusGeometry(0.34, 0.045, 8, 28), gold, 0, 2.02, 0.16, body);
-  chain.rotation.x = 1.15;
-  mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), gold, 0, 1.76, 0.46, body).rotation.x = Math.PI / 2;
+  // Chunky gold chain: individual links + lion pendant
+  for (let i = 0; i < 15; i++) {
+    const a = (i / 14 - 0.5) * 2.15;
+    const link = mesh(new THREE.TorusGeometry(0.052, 0.020, 7, 14), gold,
+      Math.sin(a) * 0.36, 2.06 - Math.cos(a) * 0.30 + 0.06, 0.30 + Math.cos(a) * 0.10, body);
+    link.rotation.y = a; link.rotation.x = 0.5;
+  }
+  const pendant = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.055, 20), gold, 0, 1.70, 0.47, body);
+  pendant.rotation.x = Math.PI / 2;
+  const pMane = mesh(new THREE.TorusGeometry(0.085, 0.035, 8, 18), gold, 0, 1.70, 0.51, body);
+  mesh(new THREE.SphereGeometry(0.062, 12, 10), gold, 0, 1.70, 0.52, body);
 
   // Tail with gold ring
   const tail = new THREE.Group(); tail.position.set(0, 1.15, -0.36); body.add(tail);

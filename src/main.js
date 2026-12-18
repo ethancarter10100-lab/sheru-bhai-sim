@@ -18,10 +18,19 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
 const { ocean, sun, hemi } = createEnvironment(scene);
+// Real reflections on gold/glass/car paint
+import('three/addons/environments/RoomEnvironment.js').then(({ RoomEnvironment }) => {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+}).catch(() => {});
 const mansion = createMansion(scene);
 const landmarks = createLandmarks(scene);
 const city = createCity(scene);

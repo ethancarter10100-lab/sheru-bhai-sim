@@ -179,3 +179,26 @@ html, body {
   background:rgba(180,30,40,.6); border-color:#ffd75e;
 }
 @media (max-height:480px){ #btn-shoot{ bottom:222px; } }
+
+/* ===== Realistic-app HUD (screenshot style) ===== */
+.round-btn{
+  background:rgba(38,52,68,.62)!important;border:none!important;color:#fff!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.28);backdrop-filter:blur(2px);
+}
+.round-btn.active{background:rgba(70,95,120,.8)!important;filter:none}
+#minimap-wrap{background:rgba(135,206,250,.92)!important;border:3px solid rgba(255,255,255,.85)!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#joystick{background:rgba(20,24,30,.38)!important;border:2px solid rgba(255,255,255,.28)!important}
+#joystick-knob{background:rgba(12,14,18,.72)!important;border:2px solid rgba(255,255,255,.35)!important}
+#buttons .round-btn.big{width:92px;height:92px;font-size:42px}
+#btn-phone{left:50%!important;transform:translateX(-190%);width:76px;height:76px;font-size:36px}
+#btn-enter{background:rgba(38,52,68,.72)!important}
+#btn-shoot{background:rgba(38,52,68,.72)!important}
+.bar{background:rgba(10,14,10,.55)!important;border:none!important;height:9px!important;border-radius:5px}
+#health-fill{background:linear-gradient(90deg,#37d33d,#7be382)!important}
+#stamina-fill{background:linear-gradient(90deg,#f5b921,#ffd75e)!important}
+#toast{background:rgba(20,30,42,.82)!important;color:#fff!important;border:none!important}
+@media (max-height:480px){
+  #buttons .round-btn.big{width:74px;height:74px;font-size:34px}
+  #btn-phone{width:62px;height:62px;font-size:30px;transform:translateX(-210%)}
+}
